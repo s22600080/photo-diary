@@ -24,8 +24,7 @@ if (!/"loggedIn":\s*true/.test(who.stdout ?? '') && wrangler(['login']).status !
 console.log('\n[2/3] 내 서버와 저장소 만들기\n');
 rmSync(OUT, { force: true });
 if (wrangler(['deploy'], { env: { ...process.env, WRANGLER_OUTPUT_FILE_PATH: OUT } }).status !== 0) {
-  open('https://dash.cloudflare.com/?to=/:account/r2');
-  fail('- R2(사진 저장소)를 아직 안 켰다면, 방금 연 페이지에서 켜 주세요.\n- 가입 이메일의 인증 링크를 눌렀는지 확인해 주세요.');
+  fail('- 가입 이메일의 인증 링크를 눌렀는지 확인해 주세요.');
 }
 const url = existsSync(OUT) ? /https:\/\/[a-z0-9.-]+\.workers\.dev/.exec(readFileSync(OUT, 'utf8'))?.[0] : null;
 rmSync(OUT, { force: true });

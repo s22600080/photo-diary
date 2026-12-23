@@ -14,6 +14,7 @@ let rev = 0, onlyTodo = false, limit = STEP, stale = false, busy = false, saving
 const say = s => { $('msg').textContent = s; };
 const day = t => new Date(t).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
 const time = t => new Date(t).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
+const room = n => n < 1e9 ? Math.round(n / 1e6) + 'MB' : +(n / 1e9).toFixed(1) + 'GB';
 const media = (e, kind) => `/api/media/${e.id}/${kind}`;
 
 async function api(path, body) {
@@ -42,7 +43,7 @@ async function pull() {
         stale = true;
       }
       rev = r.rev; more = r.more;
-      $('space').textContent = `사진 저장 공간 ${(r.bytes / 1e9).toFixed(1)}GB / ${(r.limit / 1e9).toFixed(0)}GB 사용`;
+      $('space').textContent = `사진 저장 공간 ${room(r.bytes)} / ${room(r.limit)} 사용`;
     }
     const first = $('app').hidden;
     $('login').hidden = true; $('app').hidden = false;

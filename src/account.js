@@ -1,6 +1,7 @@
 // 계정: 가입, 로그인, 기기 연결, 초대, 비밀번호 찾기, 탈퇴
 // 비밀번호는 서버로 오지 않는다. 브라우저가 오래 걸리는 계산(PBKDF2)으로 바꾼 값(proof)만 오고, 서버는 그 값의 해시를 둔다.
 import { Refuse, json } from './common.js';
+import { files, store } from './store.js';
 
 const MINUTE = 60000, DAY = 1440 * MINUTE;
 const HEX64 = /^[0-9a-f]{64}$/, NAME = /^[a-z0-9_]{4,20}$/;
@@ -146,7 +147,7 @@ export async function accountRoute(at, req, url, env, who) {
       db.prepare('DELETE FROM entry WHERE owner=? AND media=0').bind(owner),
       db.prepare("UPDATE entry SET lat=NULL, lng=NULL, place='', text='', mood='', deleted=1 WHERE owner=?").bind(owner),
     ]);
-    await erase(env, owner);
+    await erase(env, owner).catch(e => console.error(e)); // 못 지운 사진은 매일 정리할 때 지운다
     return json({ ok: true }, 200, { ...cookie('', 0), 'Clear-Site-Data': '"cache", "cookies", "storage"' });
   }
   return null;
@@ -154,16 +155,17 @@ export async function accountRoute(at, req, url, env, who) {
 
 /** 탈퇴한 사람의 사진을 지운다. 다 지웠으면 true. 요청 하나에 할 수 있는 만큼만 한다. */
 async function erase(env, owner) {
-  for (let i = 0; i < 6; i++) {
-    const { results } = await env.DB.prepare('SELECT id FROM entry WHERE owner=? LIMIT 300').bind(owner).all();
+  const box = store(env);
+  for (let i = 0; i < box.rounds; i++) {
+    const { results } = await env.DB.prepare('SELECT id, media FROM entry WHERE owner=? LIMIT ?').bind(owner, box.rows).all();
     if (!results.length) {
       // 주인 자리는 비워 두어 옛 열쇠로 다시 열리지 않게 한다
       if (owner) await env.DB.prepare('DELETE FROM account WHERE id=? AND closed=1').bind(owner).run();
       else await env.DB.prepare("UPDATE account SET bytes=0, closed=2 WHERE id=''").run();
       return true;
     }
-    const at = owner ? `u/${owner}/` : '';
-    await env.MEDIA.delete(results.flatMap(e => ['thumb', 'photo', 'video'].map(k => `${at}${e.id}/${k}`)));
+    const old = files(owner, results);
+    if (old.length) await box.drop(old);
     for (let k = 0; k < results.length; k += 90) { const part = results.slice(k, k + 90).map(e => e.id); await env.DB.prepare(`DELETE FROM entry WHERE owner=? AND id IN (${part.map(() => '?').join()})`).bind(owner, ...part).run(); }
   }
   return false;

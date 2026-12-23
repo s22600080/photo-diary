@@ -51,6 +51,8 @@ export const MIGRATIONS = [
     `ALTER TABLE entry2 RENAME TO entry`,
     `CREATE UNIQUE INDEX entry_rev ON entry(owner, rev)`,
   ],
+  // 파일 크기를 DB에 적는다. 저장소(KV)에 크기를 물을 수 없어서다.
+  ['thumb', 'photo', 'video'].map(k => `ALTER TABLE entry ADD COLUMN size_${k} INTEGER NOT NULL DEFAULT 0`),
 ];
 
 let ready;

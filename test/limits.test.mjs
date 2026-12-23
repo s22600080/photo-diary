@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import worker from '../src/worker.js';
 const sql = new DatabaseSync(':memory:'), files = new Map();
-let calls = 0;
+let calls = 0, ops = 0, full = false; // DB 질의, KV 호출, 하루 한도를 다 썼는지
 const stmt = (q, args = []) => {
   const run = () => { calls++; const p = sql.prepare(q); const numbered = /\?\d/.test(q);
     const a = numbered ? [Object.fromEntries(args.map((v, i) => ['?' + (i + 1), v]))] : args;
@@ -13,22 +13,37 @@ const stmt = (q, args = []) => {
 };
 const env = { DIARY_KEY: 'a'.repeat(25), LIMIT_GB: '9', USER_GB: '1',
   DB: { prepare: q => stmt(q), batch: async l => l.map(s => s.sync()) },
-  MEDIA: {
-    list: async ({ prefix }) => { calls++; return { objects: [...files].filter(([k]) => k.startsWith(prefix)).map(([key, size]) => ({ key, size })) }; },
-    delete: async keys => { calls++; for (const k of [].concat(keys)) files.delete(k); } } };
+  FILES: { // 가짜 KV
+    put: async (k, b) => { ops++; if (full) throw new Error('KV put() limit exceeded for the day.'); files.set(k, (await new Response(b).arrayBuffer()).byteLength); },
+    delete: async k => { ops++; if (full) throw new Error('KV delete() limit exceeded for the day.'); files.delete(k); } } };
 const send = entries => worker.fetch(new Request('https://x/api/entries', { method: 'POST', headers: { Authorization: 'Bearer ' + env.DIARY_KEY }, body: JSON.stringify({ entries }) }), env);
 const ids = Array.from({ length: 10 }, (_, i) => String(i).repeat(32));
 assert.equal((await send(ids.map(id => ({ id, taken: 1 })))).status, 503); // 첫 요청은 준비만 한다
 const first = calls; calls = 0;
 assert.equal((await send(ids.map(id => ({ id, taken: 1 })))).status, 200);
 for (const id of ids) { files.set(id + '/thumb', 5); files.set(id + '/photo', 5); }
-sql.exec("UPDATE entry SET media=3; UPDATE account SET bytes=100 WHERE id=''");
+sql.exec("UPDATE entry SET media=3, size_thumb=5, size_photo=5; UPDATE account SET bytes=100 WHERE id=''");
 calls = 0;
 assert.equal((await send(ids.map(id => ({ id, taken: 1, deleted: 1 })))).status, 200);
 assert.equal(files.size, 0);
 assert.equal(sql.prepare("SELECT bytes AS v FROM account WHERE id=''").get().v, 0);
 console.log(`ok 요청 하나의 호출 수: 첫 실행 ${first}, 10개 삭제 ${calls} (한도 50)`);
 assert.ok(first <= 50 && calls <= 50);
+
+// 하루 한도를 다 쓴 날: 올리기는 나중에 다시(503), 지우기는 되고 사진은 다음 정리 때 없어진다
+{
+  const { default: w } = await import('../src/worker.js'), id = 'e'.repeat(32), H = { Authorization: 'Bearer ' + env.DIARY_KEY };
+  const put = (kind, size) => w.fetch(new Request(`https://x/api/media/${id}/${kind}`, { method: 'PUT', headers: { ...H, 'Content-Length': String(size) }, body: new Uint8Array(Math.min(size, 100)) }), env);
+  const bytes = () => sql.prepare("SELECT bytes AS v FROM account WHERE id=''").get().v;
+  await send([{ id, taken: 1, video: 1 }]);
+  full = true; assert.equal((await put('thumb', 100)).status, 503); assert.equal(bytes(), 0);
+  full = false; assert.equal((await put('thumb', 100)).status, 200); assert.equal(bytes(), 100);
+  assert.equal((await put('video', (25 << 20) + 1)).status, 413);
+  full = true; assert.equal((await send([{ id, taken: 1, deleted: 1 }])).status, 200); assert.equal(files.size, 1);
+  assert.equal((await w.fetch(new Request(`https://x/api/media/${id}/thumb`, { headers: H }), env)).status, 404); // 지운 사진은 남아 있어도 보이지 않는다
+  full = false; await w.scheduled({}, env); assert.equal(files.size, 0); assert.equal(bytes(), 0);
+  console.log('ok 하루 한도를 넘은 날');
+}
 
 // 혼자 쓰던 예전 자료에서 넘어와도 글이 그대로 남는다
 {
@@ -47,7 +62,7 @@ assert.ok(first <= 50 && calls <= 50);
   const add = sql.prepare("INSERT INTO entry(owner,id,taken,media,rev) VALUES('ff',?,0,3,?)");
   for (let i = 0; i < 2500; i++) { const x = i.toString(16).padStart(32, '0'); add.run(x, i + 1); files.set(`u/ff/${x}/thumb`, 1); files.set(`u/ff/${x}/photo`, 1); }
   let days = 0;
-  while (sql.prepare("SELECT count(*) AS n FROM account WHERE id='ff'").get().n) { calls = 0; await sweep(env); assert.ok(calls <= 50, '호출 ' + calls); assert.ok(++days < 10); }
+  while (sql.prepare("SELECT count(*) AS n FROM account WHERE id='ff'").get().n) { calls = ops = 0; await sweep(env); assert.ok(calls <= 50 && ops <= 800, `호출 ${calls}, ${ops}`); assert.ok(++days < 20); }
   assert.equal([...files.keys()].filter(k => k.startsWith('u/ff/')).length, 0); assert.ok(days > 1);
   console.log('ok 큰 계정 탈퇴', days + '번에 나누어');
 }

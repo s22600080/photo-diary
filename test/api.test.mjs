@@ -107,7 +107,13 @@ await test('사진 올리기, 다시 올리기, 부분 받기, 용량 계산', a
   const q = await f(`/api/media/${a}/thumb`, { headers: { Range: 'bytes=-3' } });
   assert.deepEqual([q.status, q.headers.get('content-range'), await q.text()], [206, 'bytes 5-7/8', '567']);
   const w = await f(`/api/media/${a}/thumb`); assert.deepEqual([w.status, w.headers.get('content-type'), await w.text()], [200, 'image/jpeg', '01234567']);
+  assert.equal((await f(`/api/media/${a}/thumb`, { headers: { Range: 'bytes=9-' } })).status, 416);
   assert.equal((await put(`/api/media/${a}/thumb`, new Uint8Array((1 << 20) + 1))).status, 413);
+  const v = id(), film = new Uint8Array(24 << 20).map((_, i) => i * 7); await push({ id: v, taken: 1, video: 1 });
+  assert.equal((await f(`/api/media/${v}/video`, { method: 'PUT', headers: { 'Content-Type': 'video/mp4' }, body: film })).status, 200);
+  const part = await f(`/api/media/${v}/video`, { headers: { Range: 'bytes=20000000-' } }); assert.equal(part.headers.get('content-type'), 'video/mp4');
+  assert.deepEqual(new Uint8Array(await part.arrayBuffer()), film.slice(20000000));
+  assert.equal((await put(`/api/media/${v}/video`, new Uint8Array((25 << 20) + 1))).status, 413); await push({ id: v, taken: 1, deleted: 1 });
 });
 await test('지우면 사진도 사라지고 되살아나지 않는다', async () => {
   const before = (await all()).bytes;
