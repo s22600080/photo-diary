@@ -33,7 +33,7 @@ rmSync(OUT, { force: true });
 console.log('\n[3/3] 일기 열쇠 등록\n');
 if (wrangler(['secret', 'put', 'DIARY_KEY'], { stdio: ['pipe', 'inherit', 'inherit'], input: key + '\n' }).status !== 0) fail('');
 
-console.log(`\n끝났어요!\n\n  주소: ${url ?? '위에 나온 https://….workers.dev 주소'}\n  열쇠: ${key}  (${FILE}에도 있어요)\n\n열쇠를 아는 사람은 일기를 모두 볼 수 있어요. 아무에게도 보내지 마세요.\n`);
+console.log(`\n끝났어요!\n\n  주소: ${url ?? '위에 나온 https://….workers.dev 주소'}\n  열쇠: ${key}  (${FILE}에도 있어요)\n\n열쇠는 내 서버의 주인이라는 증거예요. 아무에게도 보내지 마세요.\n`);
 if (url) {
   console.log('새 주소가 열릴 때까지 기다리는 중이에요. 처음에는 1~2분 걸릴 수 있어요…');
   const until = Date.now() + 180000;
@@ -42,6 +42,6 @@ if (url) {
     ready = await fetch(url + '/api/changes', { headers: { Authorization: 'Bearer ' + key }, signal: AbortSignal.timeout(10000) }).then(r => r.ok, () => false);
     if (!ready) await new Promise(r => setTimeout(r, 3000));
   }
-  if (!ready) console.log('아직 안 열려요. 몇 분 뒤 위 주소를 직접 열고 열쇠로 로그인해 주세요.');
-  else { console.log('브라우저에 나온 QR을 폰 카메라로 찍어 주세요.'); open(`${url}/#pair=${key.replace(/-/g, '')}`); }
+  if (!ready) console.log('아직 안 열려요. 몇 분 뒤 위 주소를 직접 열고 "가입하기"의 초대 코드 칸에 열쇠를 넣어 주세요.');
+  else { console.log('브라우저에서 첫 계정을 만들어 주세요. 이미 만들었으면 로그인하면 돼요.'); open(`${url}/#start=${key.replace(/-/g, '')}`); }
 }

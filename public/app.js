@@ -26,7 +26,7 @@ function showLogin() {
   $('login').hidden = false;
   $('app').hidden = !pending.size;
   if (pending.size) say('다시 로그인해 주세요. 저장 안 된 글은 화면에 그대로 있어요.');
-  if (document.activeElement !== $('key')) $('key').focus();
+  if (!$('login').contains(document.activeElement) && !$('pair').open) $('name').focus();
 }
 
 /* 서버에서 바뀐 것만 받아 온다 */
@@ -206,19 +206,15 @@ $('backform').onsubmit = async ev => {
   finally { $('backgo').disabled = false; }
 };
 
-/* 폰 연결: 열쇠는 이 탭의 메모리에만 둔다. 주소의 # 뒤는 서버로 전송되지 않는다. */
+/* 폰 연결: 폰마다 새 열쇠를 만들어 QR로 건넨다. 주소의 # 뒤는 서버로 전송되지 않는다. */
 const ANDROID = /Android/i.test(navigator.userAgent);
-let pairKey = '';
-const login = key => fetch('/api/login', { method: 'POST', body: JSON.stringify({ key }) });
-const tidy = key => key.toLowerCase().replace(/[^a-z0-9]/g, '');
-function pair() {
-  $('pairask').hidden = !!pairKey;
-  $('pairqr').hidden = !pairKey || ANDROID;
-  $('pairphone').hidden = !pairKey || !ANDROID;
-  if (pairKey && ANDROID) $('openapp').href = 'intent://pair#Intent;scheme=photodiary;package=com.mydiary.photolog;'
-    + `S.base=${encodeURIComponent(location.origin)};S.key=${pairKey};end`;
-  if (pairKey && !ANDROID) {
-    const q = qrcode(0, 'M'); q.addData(`${location.origin}/#pair=${pairKey}`); q.make();
+function pair(key) {
+  $('pairerr').textContent = '';
+  $('pairqr').hidden = ANDROID; $('pairphone').hidden = !ANDROID;
+  if (ANDROID) $('openapp').href = 'intent://pair#Intent;scheme=photodiary;package=com.mydiary.photolog;'
+    + `S.base=${encodeURIComponent(location.origin)};S.key=${key};end`;
+  else {
+    const q = qrcode(0, 'M'); q.addData(`${location.origin}/#pair=${key}`); q.make();
     const n = q.getModuleCount(), c = $('qr'), g = c.getContext('2d'), s = 8;
     c.width = c.height = (n + 8) * s;
     g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
@@ -226,41 +222,90 @@ function pair() {
   }
   if (!$('pair').open) $('pair').showModal();
 }
-$('pairopen').onclick = pair;
-$('pairclose').onclick = () => $('pair').close();
-$('pairask').onsubmit = async ev => {
-  ev.preventDefault(); $('pairerr').textContent = '';
-  const key = tidy($('pairkey').value);
-  try {
-    if (!(await login(key)).ok) { $('pairerr').textContent = '열쇠가 달라요.'; return; }
-    $('pairkey').value = ''; pairKey = key; pair();
-  } catch { $('pairerr').textContent = LOST; }
+$('pairopen').onclick = async () => {
+  try { pair((await api('/api/device', {})).key); }
+  catch (e) { say(e.message === 'slow-down' ? '연결을 너무 많이 만들었어요. 15분 뒤에 다시 해 주세요.' : '연결 QR을 만들지 못했어요. ' + LOST); }
 };
-async function openWithLink() {
-  const m = /^#pair=([a-z0-9]{20,64})$/.exec(location.hash);
+$('pairclose').onclick = () => $('pair').close();
+
+/* 로그인, 가입, 비밀번호 찾기. 비밀번호는 여기서 오래 걸리는 계산으로 바꾸고, 바꾼 값만 보낸다. */
+async function proofOf(name, password) {
+  const enc = new TextEncoder(), k = await crypto.subtle.importKey('raw', enc.encode(password.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
+  const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('photo-diary:v1:' + name), iterations: 600000 }, k, 256);
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+let way = 'in', service = { open: false };
+const WHY = { wrong: '아이디나 비밀번호가 달라요.', name: '아이디는 영어 소문자, 숫자, 밑줄로 4~20자예요.', taken: '이미 있는 아이디예요. 다른 것으로 해 주세요.', invite: '초대 코드가 맞지 않거나 이미 쓴 코드예요.',
+  claimed: '이 서버의 주인은 이미 가입했어요. 로그인해 주세요.', agree: '약관 동의와 나이 확인이 필요해요.', 'slow-down': '너무 많이 시도했어요. 15분 뒤에 다시 해 주세요.' };
+function turn(to) {
+  way = to; $('err').textContent = '';
+  for (const e of $('auth').querySelectorAll('.only-new')) e.hidden = way !== 'new';
+  for (const e of $('auth').querySelectorAll('.only-set')) e.hidden = way === 'in';
+  for (const e of $('auth').querySelectorAll('.only-find')) e.hidden = way !== 'find';
+  if (way === 'new') $('invitebox').hidden = service.open || $('invite').dataset.link === '1';
+  $('passlabel').textContent = way === 'in' ? '비밀번호' : '새 비밀번호';
+  $('password').autocomplete = way === 'in' ? 'current-password' : 'new-password';
+  $('enter').textContent = { in: '들어가기', new: '가입하기', find: '비밀번호 바꾸기' }[way];
+  for (const b of document.querySelectorAll('[data-way]')) b.setAttribute('aria-pressed', b.dataset.way === way);
+}
+for (const b of document.querySelectorAll('[data-way]')) b.onclick = () => turn(b.dataset.way);
+$('auth').onsubmit = async ev => {
+  ev.preventDefault(); const err = $('err'), name = $('name').value.trim().toLowerCase(), password = $('password').value; err.textContent = '';
+  if (!/^[a-z0-9_]{4,20}$/.test(name)) { err.textContent = way === 'in' ? WHY.wrong : WHY.name; return; }
+  if (way !== 'in' && password.length < 10) { err.textContent = '비밀번호를 10자 이상으로 정해 주세요.'; return; }
+  if (way === 'new' && !($('agree').checked && $('adult14').checked)) { err.textContent = WHY.agree; return; }
+  $('enter').disabled = true;
+  try {
+    const proof = await proofOf(name, password), body = { name, proof };
+    if (way === 'new') Object.assign(body, { invite: $('invite').value, agree: true, adult14: true });
+    if (way === 'find') body.recovery = $('recovery').value;
+    const r = await fetch({ in: '/api/login', new: '/api/signup', find: '/api/recover' }[way], { method: 'POST', body: JSON.stringify(body) }), out = await r.json().catch(() => ({}));
+    if (!r.ok) { err.textContent = way === 'find' && out.error === 'wrong' ? '아이디나 복구 코드가 달라요.' : WHY[out.error] ?? '서버에 문제가 있어요. 잠시 뒤 다시 해 주세요.'; return; }
+    $('password').value = $('recovery').value = $('invite').value = ''; $('login').hidden = true;
+    if (out.recovery) { $('keepcode').textContent = out.recovery.replace(/(.{5})(?=.)/g, '$1-'); $('keep').showModal(); }
+    turn('in'); await pull(); save();
+  } catch { err.textContent = LOST; } finally { $('enter').disabled = false; }
+};
+$('keep').oncancel = ev => ev.preventDefault(); // 실수로 닫히지 않게
+$('keepok').onclick = () => { $('keepcode').textContent = ''; $('keep').close(); };
+$('keepcopy').onclick = async () => { try { await navigator.clipboard.writeText($('keepcode').textContent); $('keepcopy').textContent = '복사했어요'; } catch { $('keepcopy').textContent = '직접 적어 주세요'; } };
+
+$('meopen').onclick = async () => {
+  try {
+    const m = await api('/api/me');
+    $('meinfo').textContent = `${m.name}님 · 연결한 폰 ${m.phones}대`; $('host').hidden = !m.host || m.open; $('memsg').textContent = $('invitelink').textContent = $('closepass').value = '';
+    $('me').dataset.name = m.name; $('me').showModal();
+  } catch (e) { if (e.message !== 'login') say('계정을 불러오지 못했어요. ' + LOST); }
+};
+$('meclose').onclick = () => $('me').close();
+$('invitego').onclick = async () => { try { const v = await api('/api/invite', {}); $('invitelink').textContent = `${location.origin}/#invite=${v.invite}`; $('memsg').textContent = `${v.days}일 안에 한 번만 쓸 수 있어요. 초대할 사람에게만 보내 주세요.`; } catch { $('memsg').textContent = '만들지 못했어요. ' + LOST; } };
+$('cutall').onclick = async () => { try { await api('/api/devices/clear', {}); $('memsg').textContent = '모두 끊었어요. 쓰던 폰은 다시 연결해 주세요.'; } catch { $('memsg').textContent = '끊지 못했어요. ' + LOST; } };
+$('closeform').onsubmit = async ev => {
+  ev.preventDefault(); const password = $('closepass').value;
+  if (!await ask('글과 사진을 모두 지우고 탈퇴할까요? 되돌릴 수 없어요.', '탈퇴하기')) return;
+  $('memsg').textContent = '지우는 중이에요…';
+  try { await api('/api/close', { proof: await proofOf($('me').dataset.name, password) }); pending.clear(); location.replace('/'); location.reload(); }
+  catch (e) { $('memsg').textContent = e.message === 'wrong' ? '비밀번호가 달라요.' : WHY[e.message] ?? '탈퇴하지 못했어요. ' + LOST; }
+};
+
+/* 링크로 들어온 경우: 폰 연결(#pair), 초대(#invite), 내 서버의 첫 가입(#start) */
+function openWithLink() {
+  const m = /^#(pair|invite|start)=([a-z0-9]{12,64})$/.exec(location.hash);
   if (!m) return;
   history.replaceState(null, '', '/'); // 주소창과 방문 기록에 열쇠를 남기지 않는다
-  try { if ((await login(m[1])).ok) { pairKey = m[1]; pair(); } } catch { /* 아래에서 로그인 화면이 뜬다 */ }
+  if (m[1] === 'pair') { pair(m[2]); return; }
+  $('invite').value = m[2]; $('invite').dataset.link = '1'; turn('new');
+  $('lead').textContent = m[1] === 'start' ? '내 서버가 준비됐어요. 첫 계정을 만들어 주세요.' : '초대를 받았어요. 계정을 만들면 바로 쓸 수 있어요.';
 }
-
-$('login').onsubmit = async ev => {
-  ev.preventDefault(); $('err').textContent = '';
-  try {
-    const r = await login($('key').value);
-    if (r.status === 503) $('err').textContent = '서버에 열쇠가 아직 등록되지 않았어요. npm run setup을 끝까지 실행해 주세요.';
-    else if (!r.ok) $('err').textContent = '열쇠가 달라요. diary-key.txt에 있는 열쇠를 확인해 주세요.';
-    else { pairKey = tidy($('key').value); $('key').value = ''; $('login').hidden = true; await pull(); save(); }
-  } catch { $('err').textContent = LOST; }
-};
 $('logout').onclick = async () => {
   if (pending.size) await save();
   if (pending.size && !await ask('아직 저장하지 못한 글이 있어요. 그래도 로그아웃할까요?', '로그아웃')) return;
-  try { await api('/api/logout', {}); pairKey = ''; pending.clear(); location.reload(); } catch { say('로그아웃하지 못했어요. ' + LOST); }
+  try { await api('/api/logout', {}); pending.clear(); location.reload(); } catch { say('로그아웃하지 못했어요. ' + LOST); }
 };
 addEventListener('beforeunload', e => { if (pending.size) e.preventDefault(); });
 const refresh = () => { if (!document.hidden && $('login').hidden) pull(); };
 document.addEventListener('visibilitychange', refresh);
 setInterval(refresh, 20000);
-addEventListener('hashchange', async () => { await openWithLink(); pull(); });
-await openWithLink();
-pull();
+addEventListener('hashchange', () => { openWithLink(); pull(); });
+turn('in'); openWithLink(); pull();
+fetch('/api/service').then(r => r.json()).then(v => { service = v; turn(way); }, () => {});

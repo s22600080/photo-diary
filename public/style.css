@@ -1,7 +1,7 @@
 :root{color-scheme:light;--bg:#fafaf8;--ink:#191919;--sub:#62625d;--soft:#efefeb;--on:#fff;--accent:#c9360d}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#141413;--ink:#f1f0ec;--sub:#a9a8a2;--soft:#262624;--on:#141413;--accent:#c9360d}}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+body{margin:0;word-break:keep-all;overflow-wrap:break-word;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
 button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0}
 :focus-visible{outline:3px solid #2f7df6;outline-offset:2px}
 h1{font-size:28px;letter-spacing:-.03em;margin:0}
@@ -46,3 +46,11 @@ dialog{border:0;color:var(--ink);background:var(--bg)}
 #back select{width:100%;padding:12px 14px;border:0;border-radius:14px;background:var(--soft);color:var(--ink);font:inherit;margin:10px 0}
 #back .check{display:flex;gap:8px;align-items:center;margin:6px 0 16px;min-height:44px}#back .check input{width:20px;height:20px}
 #back button:disabled{opacity:.5}
+#login{max-width:400px;margin-top:8vh;padding-bottom:40px}#lead{margin:0 0 20px;color:var(--sub)}#login label{display:block;font-weight:600;margin-top:12px}#login input{margin:6px 0}#login .small{margin:0;font-size:14px;color:var(--sub)}#login .go{margin-top:18px}#login .ctl{margin-top:18px;flex-wrap:wrap}#err{min-height:26px;color:var(--accent);font-weight:600}
+@media (prefers-color-scheme:dark){#err{color:#ff8a66}}
+#login .check{display:flex;gap:10px;align-items:center;font-weight:400;min-height:44px;margin-top:4px}#login .check input{width:20px;height:20px;flex:none;margin:0}
+#me,#keep{border-radius:20px;padding:24px;width:min(440px,calc(100vw - 32px))}#me::backdrop,#keep::backdrop{background:#0008}
+#me h2,#keep h2{margin:0 0 10px}#me h3{margin:24px 0 0}#me p,#keep p{margin:10px 0}#me .small{font-size:14px;color:var(--sub)}
+#me input{width:100%;padding:12px 14px;border:0;border-radius:14px;background:var(--soft);margin:6px 0 10px}
+.link{overflow-wrap:anywhere;font-weight:700;user-select:all}#keepcode{background:var(--soft);border-radius:14px;padding:14px;font-size:19px;letter-spacing:.04em}
+a{color:inherit}.doc{max-width:720px}.doc h2{font-size:20px;margin:28px 0 6px}.doc p,.doc ul{margin:0 0 8px}

@@ -7,6 +7,15 @@
   // id를 비워 두면 첫 배포 때 자동으로 만들어진다
   "d1_databases": [{ "binding": "DB", "database_name": "photo-diary" }],
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "photo-diary-media" }],
-  // 이 용량을 넘으면 업로드를 멈춘다 (R2 무료 10GB 안쪽)
-  "vars": { "LIMIT_GB": "9" }
+  "triggers": { "crons": ["17 18 * * *"] },
+  "vars": {
+    // 모두 합쳐 이 용량을 넘으면 업로드를 멈춘다 (R2 무료 10GB 안쪽)
+    "LIMIT_GB": "9",
+    // 한 사람이 쓸 수 있는 용량
+    "USER_GB": "1",
+    // invite: 초대받은 사람만 가입, open: 누구나 가입
+    "SIGNUP": "invite",
+    // 개인정보 처리방침과 약관에 보일 문의 이메일
+    "CONTACT_EMAIL": ""
+  }
 }

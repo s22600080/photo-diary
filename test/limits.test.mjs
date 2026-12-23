@@ -7,24 +7,47 @@ let calls = 0;
 const stmt = (q, args = []) => {
   const run = () => { calls++; const p = sql.prepare(q); const numbered = /\?\d/.test(q);
     const a = numbered ? [Object.fromEntries(args.map((v, i) => ['?' + (i + 1), v]))] : args;
-    return { results: /^\s*SELECT/i.test(q) ? p.all(...a) : (p.run(...a), []) }; };
+    return { results: /^\s*SELECT|RETURNING/i.test(q) ? p.all(...a) : (p.run(...a), []) }; };
   return { bind: (...a) => stmt(q, a), run: async () => run(), all: async () => run(), sync: run,
     first: async c => { const r = run().results[0]; return r == null ? null : c ? r[c] : r; } };
 };
-const env = { DIARY_KEY: 'a'.repeat(25), LIMIT_GB: '9',
+const env = { DIARY_KEY: 'a'.repeat(25), LIMIT_GB: '9', USER_GB: '1',
   DB: { prepare: q => stmt(q), batch: async l => l.map(s => s.sync()) },
   MEDIA: {
     list: async ({ prefix }) => { calls++; return { objects: [...files].filter(([k]) => k.startsWith(prefix)).map(([key, size]) => ({ key, size })) }; },
-    delete: async keys => { calls++; keys.forEach(k => files.delete(k)); } } };
+    delete: async keys => { calls++; for (const k of [].concat(keys)) files.delete(k); } } };
 const send = entries => worker.fetch(new Request('https://x/api/entries', { method: 'POST', headers: { Authorization: 'Bearer ' + env.DIARY_KEY }, body: JSON.stringify({ entries }) }), env);
 const ids = Array.from({ length: 10 }, (_, i) => String(i).repeat(32));
+assert.equal((await send(ids.map(id => ({ id, taken: 1 })))).status, 503); // 첫 요청은 준비만 한다
+const first = calls; calls = 0;
 assert.equal((await send(ids.map(id => ({ id, taken: 1 })))).status, 200);
-const first = calls;
 for (const id of ids) { files.set(id + '/thumb', 5); files.set(id + '/photo', 5); }
-sql.exec("UPDATE entry SET media=3; UPDATE meta SET v=100 WHERE k='bytes'");
+sql.exec("UPDATE entry SET media=3; UPDATE account SET bytes=100 WHERE id=''");
 calls = 0;
 assert.equal((await send(ids.map(id => ({ id, taken: 1, deleted: 1 })))).status, 200);
 assert.equal(files.size, 0);
-assert.equal(sql.prepare("SELECT v FROM meta WHERE k='bytes'").get().v, 0);
+assert.equal(sql.prepare("SELECT bytes AS v FROM account WHERE id=''").get().v, 0);
 console.log(`ok 요청 하나의 호출 수: 첫 실행 ${first}, 10개 삭제 ${calls} (한도 50)`);
-assert.ok(first + calls - 20 <= 50 && calls <= 50);
+assert.ok(first <= 50 && calls <= 50);
+
+// 혼자 쓰던 예전 자료에서 넘어와도 글이 그대로 남는다
+{
+  const { MIGRATIONS } = await import('../src/schema.js'), old = new DatabaseSync(':memory:');
+  old.exec('CREATE TABLE meta(k TEXT PRIMARY KEY, v INTEGER NOT NULL)'); MIGRATIONS[0].forEach(q => old.exec(q));
+  old.exec(`UPDATE meta SET v=7 WHERE k='rev'; UPDATE meta SET v=123 WHERE k='bytes'; INSERT INTO entry(id,taken,text,text_at,media,rev) VALUES('${'a'.repeat(32)}',5,'예전 글',9,3,7)`);
+  MIGRATIONS[1].forEach(q => old.exec(q));
+  assert.deepEqual({ ...old.prepare('SELECT owner,text,media,rev FROM entry').get() }, { owner: '', text: '예전 글', media: 3, rev: 7 });
+  assert.deepEqual({ ...old.prepare('SELECT id,name,rev,bytes FROM account').get() }, { id: '', name: null, rev: 7, bytes: 123 });
+  console.log('ok 예전 자료 옮기기');
+}
+// 사진이 아주 많은 사람의 탈퇴도 한 번에 할 수 있는 만큼만 하고, 나머지는 매일 정리할 때 끝난다
+{
+  const { sweep } = await import('../src/account.js');
+  sql.exec("INSERT INTO account(id,created,closed) VALUES('ff',0,1)");
+  const add = sql.prepare("INSERT INTO entry(owner,id,taken,media,rev) VALUES('ff',?,0,3,?)");
+  for (let i = 0; i < 2500; i++) { const x = i.toString(16).padStart(32, '0'); add.run(x, i + 1); files.set(`u/ff/${x}/thumb`, 1); files.set(`u/ff/${x}/photo`, 1); }
+  let days = 0;
+  while (sql.prepare("SELECT count(*) AS n FROM account WHERE id='ff'").get().n) { calls = 0; await sweep(env); assert.ok(calls <= 50, '호출 ' + calls); assert.ok(++days < 10); }
+  assert.equal([...files.keys()].filter(k => k.startsWith('u/ff/')).length, 0); assert.ok(days > 1);
+  console.log('ok 큰 계정 탈퇴', days + '번에 나누어');
+}
