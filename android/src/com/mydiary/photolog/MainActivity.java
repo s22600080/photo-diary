@@ -67,7 +67,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(-2, -2);
         gap.leftMargin = Ui.dp(this, 8);
         bar.addView(todo, gap);
-        TextView pc = Ui.pill(this, "클라우드");
+        TextView pc = Ui.pill(this, "드라이브 저장");
         TextView albums = Ui.pill(this, "담을 앨범");
         pc.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { startActivity(new Intent(MainActivity.this, CloudActivity.class)); }

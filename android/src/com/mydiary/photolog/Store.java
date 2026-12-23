@@ -25,6 +25,13 @@ class Store extends SQLiteOpenHelper {
             "ALTER TABLE entry ADD COLUMN mood_at INTEGER NOT NULL DEFAULT 0",
             "UPDATE entry SET place_at=(place<>''), text_at=(text<>'')*2, mood_at=(mood<>'')*2",
             "CREATE UNIQUE INDEX entry_uuid ON entry(uuid)"};
+    // 드라이브에 있는 사진, 이미 읽은 다른 기기의 글 파일, 내가 쓰는 글 파일
+    static final String[] V3 = {
+            "CREATE TABLE cloud(file TEXT PRIMARY KEY, uuid TEXT NOT NULL, kind INTEGER NOT NULL)",
+            "CREATE INDEX cloud_uuid ON cloud(uuid)",
+            "CREATE TABLE seen(file TEXT PRIMARY KEY, md5 TEXT NOT NULL)",
+            "CREATE TABLE log(year TEXT PRIMARY KEY, file TEXT NOT NULL)",
+            "UPDATE entry SET up=0, dirty=dirty+1"};
     private static final String[] FIELDS = {"place", "text", "mood"};
     private static Store instance;
 
@@ -32,12 +39,16 @@ class Store extends SQLiteOpenHelper {
         if (instance == null) instance = new Store(c.getApplicationContext());
         return instance;
     }
-    private Store(Context c) { super(c, "diary.db", null, 2); }
+    private Store(Context c) { super(c, "diary.db", null, 3); }
     @Override public void onCreate(SQLiteDatabase db) {
         for (String s : V1) db.execSQL(s);
         for (String s : V2) db.execSQL(s);
+        for (String s : V3) db.execSQL(s);
     }
-    @Override public void onUpgrade(SQLiteDatabase db, int from, int to) { if (from < 2) for (String s : V2) db.execSQL(s); }
+    @Override public void onUpgrade(SQLiteDatabase db, int from, int to) {
+        if (from < 2) for (String s : V2) db.execSQL(s);
+        if (from < 3) for (String s : V3) db.execSQL(s);
+    }
 
     private boolean exists(String where, String arg) {
         Cursor c = getReadableDatabase().rawQuery("SELECT 1 FROM entry WHERE " + where, new String[]{arg});
@@ -52,8 +63,9 @@ class Store extends SQLiteOpenHelper {
             db.execSQL("UPDATE entry SET uri=? WHERE uuid=? AND uri LIKE 'cloud:%'", new Object[]{v.getAsString("uri"), v.getAsString("uuid")});
         else db.insertWithOnConflict("entry", null, v, SQLiteDatabase.CONFLICT_IGNORE);
     }
+    /** 시계가 앞선 다른 기기에서 고친 글이라도, 그것을 보고 다시 고치면 내가 고친 것이 나중이 된다. */
     void edit(long id, String field, String value) {
-        getWritableDatabase().execSQL("UPDATE entry SET " + field + "=?, " + field + "_at=?, dirty=dirty+1 WHERE _id=?",
+        getWritableDatabase().execSQL("UPDATE entry SET " + field + "=?, " + field + "_at=max(?," + field + "_at+1), dirty=dirty+1 WHERE _id=?",
                 new Object[]{value, System.currentTimeMillis(), id});
     }
     /** 자동으로 찾은 장소는 직접 적은 것을 덮지 않는다. */
@@ -94,47 +106,91 @@ class Store extends SQLiteOpenHelper {
     }
 
     // ---- 동기화 ----
-    List<JSONObject> dirty(int max) throws Exception {
-        List<JSONObject> out = new ArrayList<JSONObject>();
-        Cursor c = getReadableDatabase().rawQuery("SELECT _id,dirty,uuid,taken,video,lat,lng,place,place_at,text,text_at,mood,mood_at,hidden"
-                + " FROM entry WHERE dirty>0 AND uuid IS NOT NULL ORDER BY taken DESC LIMIT " + max, null);
-        try {
-            while (c.moveToNext()) {
-                JSONObject o = new JSONObject().put("_id", c.getLong(0)).put("dirty", c.getLong(1)).put("id", c.getString(2))
-                        .put("taken", c.getLong(3)).put("video", c.getInt(4))
-                        .put("place", c.getString(7)).put("place_at", c.getLong(8)).put("text", c.getString(9)).put("text_at", c.getLong(10))
-                        .put("mood", c.getString(11)).put("mood_at", c.getLong(12)).put("deleted", c.getInt(13));
-                if (!c.isNull(5)) o.put("lat", c.getDouble(5)).put("lng", c.getDouble(6));
-                out.add(o);
-            }
-        } finally { c.close(); }
+    private static final String YEAR = "strftime('%Y',taken/1000,'unixepoch')";
+    private List<String> strings(String sql, String... args) {
+        List<String> out = new ArrayList<String>();
+        Cursor c = getReadableDatabase().rawQuery(sql, args);
+        try { while (c.moveToNext()) out.add(c.getString(0)); } finally { c.close(); }
         return out;
     }
+    private String one(String sql, String... args) { List<String> l = strings(sql, args); return l.isEmpty() ? null : l.get(0); }
+
+    List<String> pages() { return strings("SELECT DISTINCT " + YEAR + " FROM entry WHERE dirty>0 AND uuid IS NOT NULL ORDER BY 1 DESC"); }
+    /** 그 해의 기록 전부. 뺀 기록은 글과 장소를 비우고 "지웠음"만 남긴다. */
+    SyncCore.Page page(String year) throws Exception {
+        SyncCore.Page p = new SyncCore.Page();
+        Cursor c = getReadableDatabase().rawQuery("SELECT _id,dirty,uuid,taken,video,lat,lng,place,place_at,text,text_at,mood,mood_at,hidden"
+                + " FROM entry WHERE uuid IS NOT NULL AND " + YEAR + "=? ORDER BY taken", new String[]{year});
+        try {
+            while (c.moveToNext()) {
+                boolean gone = c.getInt(13) == 1;
+                JSONObject o = new JSONObject().put("id", c.getString(2)).put("taken", c.getLong(3)).put("video", c.getInt(4));
+                if (gone) o.put("deleted", 1);
+                else {
+                    for (int i = 0; i < 3; i++) if (c.getLong(8 + 2 * i) > 0) o.put(FIELDS[i], c.getString(7 + 2 * i)).put(FIELDS[i] + "_at", c.getLong(8 + 2 * i));
+                    if (!c.isNull(5)) o.put("lat", c.getDouble(5)).put("lng", c.getDouble(6));
+                }
+                p.entries.put(o);
+                if (c.getLong(1) > 0) p.dirty.add(new long[]{c.getLong(0), c.getLong(1)});
+            }
+        } finally { c.close(); }
+        return p;
+    }
     /** 보내는 사이에 또 고쳤으면 dirty 값이 달라져서 다음에 다시 보낸다. */
-    void sent(long id, long dirty) { getWritableDatabase().execSQL("UPDATE entry SET dirty=0 WHERE _id=" + id + " AND dirty=" + dirty); }
+    synchronized void sent(SyncCore.Page p) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            for (long[] d : p.dirty) db.execSQL("UPDATE entry SET dirty=0 WHERE _id=" + d[0] + " AND dirty=" + d[1]);
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+    }
 
     synchronized void apply(JSONArray list) throws Exception {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
         try {
             for (int i = 0; i < list.length(); i++) {
-                JSONObject e = list.getJSONObject(i);
-                String id = e.getString("id");
+                JSONObject e = list.optJSONObject(i);
+                String id = e == null ? "" : e.optString("id");
+                if (!id.matches("[0-9a-f]{32}")) continue; // 드라이브의 파일은 사람이 고칠 수 있으니 모양을 확인한다
+                boolean gone = e.optInt("deleted") == 1;
                 if (!exists("uuid=?", id)) {
                     ContentValues v = new ContentValues();
-                    v.put("uuid", id); v.put("uri", "cloud:" + id); v.put("dirty", 0);
-                    v.put("taken", e.getLong("taken")); v.put("video", e.getInt("video"));
-                    if (!e.isNull("lat") && !e.isNull("lng")) { v.put("lat", e.getDouble("lat")); v.put("lng", e.getDouble("lng")); }
+                    v.put("uuid", id); v.put("uri", "cloud:" + id); v.put("dirty", 0); v.put("hidden", gone ? 1 : 0);
+                    v.put("taken", e.optLong("taken")); v.put("video", e.optInt("video") == 1 ? 1 : 0);
                     db.insertOrThrow("entry", null, v);
+                    db.execSQL("UPDATE entry SET up=(SELECT coalesce(sum(kind),0) FROM (SELECT DISTINCT kind FROM cloud WHERE uuid=?)) WHERE uuid=?", new Object[]{id, id});
                 }
-                for (String f : FIELDS)
-                    db.execSQL("UPDATE entry SET " + f + "=?, " + f + "_at=? WHERE uuid=? AND " + f + "_at<?",
-                            new Object[]{e.getString(f), e.getLong(f + "_at"), id, e.getLong(f + "_at")});
-                db.execSQL("UPDATE entry SET up=up|?, hidden=max(hidden,?) WHERE uuid=?", new Object[]{e.getInt("media"), e.getInt("deleted"), id});
+                if (gone) { // 내 글 파일에서도 내용이 지워지도록 다시 보낸다
+                    db.execSQL("UPDATE entry SET hidden=1, dirty=dirty+1 WHERE uuid=? AND hidden=0", new Object[]{id});
+                    continue;
+                }
+                if (!Double.isNaN(e.optDouble("lat")) && !Double.isNaN(e.optDouble("lng")))
+                    db.execSQL("UPDATE entry SET lat=?, lng=? WHERE uuid=? AND lat IS NULL", new Object[]{e.optDouble("lat"), e.optDouble("lng"), id});
+                for (String f : FIELDS) { // 같은 때에 고쳤으면 어느 기기에서나 같은 쪽이 남게 글자로 정한다
+                    long at = e.optLong(f + "_at");
+                    String value = e.optString(f);
+                    if (at > 0) db.execSQL("UPDATE entry SET " + f + "=?, " + f + "_at=? WHERE uuid=? AND (" + f + "_at<? OR (" + f + "_at=? AND " + f + "<?))",
+                            new Object[]{value, at, id, at, at, value});
+                }
             }
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
     }
+
+    boolean seen(String file, String md5) { return one("SELECT 1 FROM seen WHERE file=? AND md5=?", file, md5) != null; }
+    void saw(String file, String md5) { getWritableDatabase().execSQL("INSERT OR REPLACE INTO seen(file,md5) VALUES(?,?)", new Object[]{file, md5}); }
+    String log(String year) { return one("SELECT file FROM log WHERE year=?", year); }
+    void log(String year, String file) { getWritableDatabase().execSQL("INSERT OR REPLACE INTO log(year,file) VALUES(?,?)", new Object[]{year, file}); }
+
+    synchronized void file(String file, String uuid, int kind) {
+        getWritableDatabase().execSQL("INSERT OR IGNORE INTO cloud(file,uuid,kind) VALUES(?,?,?)", new Object[]{file, uuid, kind});
+        uploaded(uuid, kind);
+    }
+    String find(String uuid, int kind) { return one("SELECT file FROM cloud WHERE uuid=? AND kind=" + kind + " ORDER BY rowid DESC", uuid); }
+    List<String> doomed() { return strings("SELECT file FROM cloud WHERE uuid IN (SELECT uuid FROM entry WHERE hidden=1)"); }
+    void trashed(String file) { getWritableDatabase().execSQL("DELETE FROM cloud WHERE file=?", new Object[]{file}); }
 
     List<SyncCore.Upload> uploads(boolean videos) {
         List<SyncCore.Upload> out = new ArrayList<SyncCore.Upload>(), films = new ArrayList<SyncCore.Upload>();
@@ -142,7 +198,7 @@ class Store extends SQLiteOpenHelper {
             for (int kind : new int[]{SyncCore.THUMB, SyncCore.PHOTO, SyncCore.VIDEO}) {
                 if ((e.up & kind) != 0 || (kind == SyncCore.VIDEO && !(e.video && videos))) continue;
                 SyncCore.Upload u = new SyncCore.Upload();
-                u.id = e.uuid; u.kind = kind;
+                u.id = e.uuid; u.kind = kind; u.taken = e.taken;
                 (kind == SyncCore.VIDEO ? films : out).add(u);
             }
         }
@@ -150,6 +206,10 @@ class Store extends SQLiteOpenHelper {
         return out;
     }
     void uploaded(String uuid, int kind) { getWritableDatabase().execSQL("UPDATE entry SET up=up|" + kind + " WHERE uuid=?", new Object[]{uuid}); }
-    void resend(String uuid) { getWritableDatabase().execSQL("UPDATE entry SET dirty=dirty+1 WHERE uuid=?", new Object[]{uuid}); }
-    void forgetCloud() { getWritableDatabase().execSQL("UPDATE entry SET up=0, dirty=dirty+1"); }
+    /** 다른 구글 계정으로 바꾸면 처음부터 다시 올린다. */
+    synchronized void forgetCloud() {
+        SQLiteDatabase db = getWritableDatabase();
+        for (String t : new String[]{"cloud", "seen", "log"}) db.execSQL("DELETE FROM " + t);
+        db.execSQL("UPDATE entry SET up=0, dirty=dirty+1");
+    }
 }

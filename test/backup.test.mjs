@@ -15,7 +15,7 @@ const list = [
   { ...base, id: 'd'.repeat(32), taken: +new Date(2026, 11, 3), media: 2 },
   { ...base, id: 'e'.repeat(32), taken: +new Date(2026, 11, 4), text: '사진은 아직', media: 0 },
 ];
-const get = async p => p.includes('ddd') ? new Response('', { status: 500 }) : new Response(pic, { headers: { 'Content-Type': p.endsWith('video') ? 'video/mp4' : 'image/jpeg' } });
+const get = async (e, kind) => e.id.startsWith('ddd') ? new Response('', { status: 500 }) : new Response(pic, { headers: { 'Content-Type': kind === 'video' ? 'video/mp4' : 'image/jpeg' } });
 const { blob, missed } = await makeBackup(list, true, undefined, get);
 assert.equal(missed, 1);
 const dir = mkdtempSync(join(tmpdir(), 'diary-'));

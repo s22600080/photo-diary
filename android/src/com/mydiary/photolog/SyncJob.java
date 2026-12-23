@@ -19,7 +19,7 @@ public class SyncJob extends JobService {
     private volatile Cloud current;
 
     static void schedule(Context c) {
-        if (Cloud.api(c) == null) return;
+        if (Cloud.account(c) == null) return;
         synchronized (LOCK) { if (running) { again = true; return; } }
         post(c, ANY, JobInfo.NETWORK_TYPE_ANY);
     }
@@ -41,16 +41,16 @@ public class SyncJob extends JobService {
                 boolean retry = false;
                 String error = null;
                 try {
-                    CloudApi api = Cloud.api(SyncJob.this);
-                    if (api != null) {
+                    Drive drive = Cloud.drive(SyncJob.this);
+                    if (drive != null) {
                         Importer.fillKeys(SyncJob.this);
-                        SyncCore.run(local, api, Cloud.unmetered(SyncJob.this));
+                        SyncCore.run(local, drive, Cloud.unmetered(SyncJob.this));
                         Cloud.prefs(SyncJob.this).edit().putLong("ok", System.currentTimeMillis()).apply();
                     }
-                } catch (CloudApi.Refused e) {
-                    if (e.status == 401) error = "열쇠가 달라요. 다시 연결해 주세요.";
-                    else if (e.status == 507) error = "클라우드 공간이 가득 찼어요. 오래된 기록을 지워야 새 사진이 올라가요.";
-                    else { error = "서버 오류(" + e.status + "). 잠시 뒤 다시 시도해요."; retry = e.status >= 500 || e.status == 429; }
+                } catch (Drive.Refused e) {
+                    if (e.status == 401) error = "구글 로그인이 풀렸어요. 다시 연결해 주세요.";
+                    else if (e.full()) error = "구글 드라이브가 가득 찼어요. 공간을 비우면 이어서 올라가요.";
+                    else { error = "구글 드라이브 오류(" + e.status + "). 잠시 뒤 다시 시도해요."; retry = e.later(); }
                 } catch (Exception e) {
                     android.util.Log.w("diary", "sync failed", e);
                     error = "연결이 끊겨서 잠시 뒤 다시 시도해요.";

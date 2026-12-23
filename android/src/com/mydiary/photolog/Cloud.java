@@ -13,7 +13,6 @@ import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.util.List;
 import org.json.JSONArray;
-import org.json.JSONObject;
 
 /** 클라우드 설정과, 동기화가 쓰는 폰 쪽 자료. */
 class Cloud implements SyncCore.Local {
@@ -23,18 +22,32 @@ class Cloud implements SyncCore.Local {
     Cloud(Context c) { this.c = c.getApplicationContext(); store = Store.get(c); }
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("cloud", 0); }
-    static CloudApi api(Context c) {
-        String base = prefs(c).getString("base", null), key = prefs(c).getString("key", null);
-        return base == null || key == null ? null : new CloudApi(base, key);
+    static String account(Context c) { return prefs(c).getString("account", null); }
+    /** 연결돼 있으면 드라이브, 아니면 null */
+    static Drive drive(final Context c) {
+        final String email = account(c);
+        if (email == null) return null;
+        final Context app = c.getApplicationContext();
+        return new Drive(Drive.HOME, new Drive.Auth() {
+            @Override public String token(String stale) throws java.io.IOException { return Login.token(app, email, stale); }
+        });
     }
-    static void connect(Context c, CloudApi a) {
+    /** 방금 허락받은 토큰으로 어느 계정인지 알아내고 연결한다. */
+    static void connect(Context c, final String token) throws Exception {
+        String email = new Drive(Drive.HOME, new Drive.Auth() {
+            @Override public String token(String stale) throws java.io.IOException {
+                if (stale != null) throw new Drive.Refused(401, "ask");
+                return token;
+            }
+        }).email();
         SharedPreferences p = prefs(c);
-        if (!a.base.equals(p.getString("base", null))) {
-            Store.get(c).forgetCloud(); // 새 서버면 처음부터 다시 올린다
-            p.edit().putLong("rev", 0).commit();
+        if (!email.equals(p.getString("last", null))) {
+            Store.get(c).forgetCloud(); // 새 계정이면 처음부터 다시 올린다
+            p.edit().remove("mark").putString("device", java.util.UUID.randomUUID().toString().replace("-", "")).commit();
         }
-        p.edit().putString("base", a.base).putString("key", a.key).remove("error").commit();
+        p.edit().putString("account", email).putString("last", email).remove("error").commit();
     }
+    static void disconnect(Context c) { prefs(c).edit().remove("account").remove("error").commit(); }
     static boolean unmetered(Context c) {
         ConnectivityManager m = (ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
         return !m.isActiveNetworkMetered();
@@ -46,9 +59,10 @@ class Cloud implements SyncCore.Local {
         dir.mkdirs();
         File f = new File(dir, uuid + "." + kind);
         if (f.exists()) return f;
-        CloudApi a = api(c);
-        if (a == null) throw new FileNotFoundException();
-        byte[] b = a.download(uuid, kind);
+        Drive d = drive(c);
+        String id = Store.get(c).find(uuid, SyncCore.kind(kind));
+        if (d == null || id == null) throw new FileNotFoundException();
+        byte[] b = d.read(id);
         File t = File.createTempFile("dl", null, dir);
         FileOutputStream o = new FileOutputStream(t);
         try { o.write(b); } finally { o.close(); }
@@ -56,16 +70,22 @@ class Cloud implements SyncCore.Local {
         return f;
     }
 
-    @Override public List<JSONObject> dirty(int max) throws Exception { return store.dirty(max); }
-    @Override public void sent(long id, long dirty) { store.sent(id, dirty); }
-    @Override public long rev() { return prefs(c).getLong("rev", 0); }
-    @Override public void apply(JSONArray a, long rev) throws Exception {
-        store.apply(a);
-        prefs(c).edit().putLong("rev", rev).commit();
-    }
+    @Override public String device() { return prefs(c).getString("device", ""); }
+    @Override public String mark() { return prefs(c).getString("mark", ""); }
+    @Override public void mark(String time) { prefs(c).edit().putString("mark", time).commit(); }
+    @Override public boolean seen(String file, String md5) { return store.seen(file, md5); }
+    @Override public void saw(String file, String md5) { store.saw(file, md5); }
+    @Override public void apply(JSONArray a) throws Exception { store.apply(a); }
+    @Override public void file(String file, String id, int kind) { store.file(file, id, kind); }
+    @Override public List<String> doomed() { return store.doomed(); }
+    @Override public void trashed(String file) { store.trashed(file); }
+    @Override public List<String> pages() { return store.pages(); }
+    @Override public SyncCore.Page page(String year) throws Exception { return store.page(year); }
+    @Override public void sent(SyncCore.Page p) { store.sent(p); }
+    @Override public String log(String year) { return store.log(year); }
+    @Override public void log(String year, String file) { store.log(year, file); }
     @Override public List<SyncCore.Upload> uploads(boolean videos) { return store.uploads(videos); }
     @Override public void uploaded(String id, int kind) { store.uploaded(id, kind); }
-    @Override public void resend(String id) { store.resend(id); }
     @Override public boolean stopped() { return stop; }
 
     @Override public SyncCore.Body open(SyncCore.Upload u) throws Exception {

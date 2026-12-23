@@ -79,19 +79,36 @@ public class PlayActivity extends Activity {
             v.setOnErrorListener(new MediaPlayer.OnErrorListener() {
                 @Override public boolean onError(MediaPlayer m, int a, int b) { handler.postDelayed(next, 1000); return true; }
             });
-            CloudApi cloud = Cloud.api(this);
             boolean here = !e.uri.startsWith("cloud:");
             if (here) try { getContentResolver().openAssetFileDescriptor(Uri.parse(e.uri), "r").close(); } catch (Exception x) { here = false; }
-            if (here || cloud == null) v.setVideoURI(Uri.parse(e.uri));
-            else v.setVideoURI(Uri.parse(cloud.base + "/api/media/" + e.uuid + "/video"),
-                    java.util.Collections.singletonMap("Authorization", "Bearer " + cloud.key));
-            v.start();
+            Drive drive = here ? null : Cloud.drive(this);
+            if (drive == null) { v.setVideoURI(Uri.parse(e.uri)); v.start(); }
+            else fromDrive(v, drive, e.uuid);
         } else {
             ImageView img = new ImageView(this);
             stage.addView(img, fit);
             Ui.load(img, e, 1600);
             handler.postDelayed(next, 3500);
         }
+    }
+
+    /** 폰에 원본이 없는 영상은 드라이브에서 바로 튼다. */
+    private void fromDrive(final VideoView v, final Drive drive, final String uuid) {
+        new Thread() {
+            @Override public void run() {
+                String id = Store.get(PlayActivity.this).find(uuid, SyncCore.VIDEO), token = null;
+                try { if (id != null) token = drive.bearer(); } catch (Exception e) { }
+                final String link = token == null ? null : drive.link(id), pass = token;
+                handler.post(new Runnable() {
+                    @Override public void run() {
+                        if (v.getParent() == null) return; // 그사이 다음으로 넘어갔다
+                        if (link == null) { handler.postDelayed(next, 1000); return; }
+                        v.setVideoURI(Uri.parse(link), java.util.Collections.singletonMap("Authorization", "Bearer " + pass));
+                        v.start();
+                    }
+                });
+            }
+        }.start();
     }
 
     private void step(int d) {

@@ -96,7 +96,7 @@ public class EditActivity extends Activity {
         remove.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 new AlertDialog.Builder(EditActivity.this)
-                        .setMessage("일기에서 빼고 클라우드에 올린 사진도 지워요. 되돌릴 수 없어요. 갤러리의 원본은 그대로예요.")
+                        .setMessage("일기에서 빼고, 드라이브에 올린 사진은 드라이브 휴지통으로 보내요. 일기로 되돌릴 수는 없어요. 갤러리의 원본은 그대로예요.")
                         .setNegativeButton("취소", null)
                         .setPositiveButton("빼기", new DialogInterface.OnClickListener() {
                             @Override public void onClick(DialogInterface d, int w) {

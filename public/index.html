@@ -8,58 +8,36 @@
 <body>
 <section id="login" hidden>
   <h1>찍으면 일기</h1>
-  <p id="lead">사진을 찍으면 그날의 일기가 됩니다.</p>
-  <form id="auth">
-    <label for="name">아이디</label>
-    <input id="name" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" required aria-describedby="namehint">
-    <p class="small only-new" id="namehint">영어 소문자, 숫자, 밑줄로 4~20자예요.</p>
-    <div class="only-find"><label for="recovery">복구 코드</label><input id="recovery" autocomplete="off" spellcheck="false"></div>
-    <label for="password" id="passlabel">비밀번호</label>
-    <input id="password" type="password" autocomplete="current-password" required>
-    <p class="small only-set">10자 이상으로 정해 주세요. 비밀번호는 서버로 보내지 않아요.</p>
-    <div class="only-new" id="invitebox"><label for="invite">초대 코드</label><input id="invite" autocomplete="off" spellcheck="false"></div>
-    <div class="only-new">
-      <label class="check"><input type="checkbox" id="agree"> <span><a href="/terms.html" target="_blank">이용약관</a>과 <a href="/privacy.html" target="_blank">개인정보 처리방침</a>을 읽었고 동의해요</span></label>
-      <label class="check"><input type="checkbox" id="adult14"> 만 14세 이상이에요</label>
-    </div>
-    <button class="go" id="enter">들어가기</button>
-    <p id="err" role="alert"></p>
-  </form>
-  <div class="ctl"><button type="button" class="pill" data-way="in">로그인</button><button type="button" class="pill" data-way="new">가입하기</button><button type="button" class="pill" data-way="find">비밀번호 찾기</button></div>
+  <p id="lead">사진을 찍으면 그날의 일기가 됩니다. 사진과 글은 내 구글 드라이브에만 저장돼요.</p>
+  <button class="go" id="enter">구글로 들어가기</button>
+  <p id="err" role="alert"></p>
+  <button class="pill getapp">안드로이드 앱 받기</button>
+  <p class="small">이 앱은 자기가 만든 파일만 볼 수 있고, 드라이브의 다른 파일은 보지 못해요. 들어가면 <a href="/terms.html">이용약관</a>과 <a href="/privacy.html">개인정보 처리방침</a>에 동의하는 것으로 봐요.</p>
 </section>
 <main id="app" hidden>
   <header>
     <h1>찍으면 일기</h1>
     <button class="pill" id="todo" aria-pressed="false">글 안 쓴 것만</button>
-    <button class="pill" id="pairopen">폰 연결</button>
+    <button class="pill getapp">폰에 앱 깔기</button>
     <button class="pill" id="backopen">백업 받기</button>
     <button class="pill" id="meopen">내 계정</button>
-    <button class="pill" id="logout">로그아웃</button>
+    <button class="pill" id="logout">나가기</button>
   </header>
   <p id="msg" role="status"></p>
   <div id="list"></div>
   <button class="pill" id="more" hidden>예전 기록 더 보기</button>
-  <p id="space"></p>
 </main>
 <dialog id="play" aria-label="하루 보기">
   <div id="bar"></div><div id="stage"></div><div id="cap"></div>
   <div class="ctl"><button class="pill" id="prev">이전</button><button class="pill" id="next">다음</button><button class="pill" id="close">닫기</button></div>
 </dialog>
 <dialog id="pair" aria-labelledby="pairtitle">
-  <h2 id="pairtitle">폰 연결</h2>
-  <p id="pairerr" role="alert"></p>
-  <div id="pairqr">
-    <p>폰의 카메라로 찍으면 앱 설치와 연결 화면이 열려요.</p>
-    <canvas id="qr" role="img" aria-label="폰 연결 QR 코드"></canvas>
-    <p class="small">이 QR로 연결한 폰은 내 일기를 모두 볼 수 있어요. 다른 사람에게 보여 주거나 캡처해서 보내지 마세요.</p>
-  </div>
-  <div id="pairphone">
-    <p>1. 앱이 없으면 받아서 설치해요. 이미 있으면 넘어가도 돼요.</p>
-    <a class="pill" id="getapp" href="/photo-diary.apk">앱 받기</a>
-    <p>2. 앱에 연결해요.</p>
-    <a class="go" id="openapp">앱에 연결하기</a>
-    <p class="small">설치하느라 이 화면이 사라졌으면 QR을 다시 찍어 주세요.</p>
-  </div>
+  <h2 id="pairtitle">안드로이드 앱</h2>
+  <div id="pairqr"><p>폰의 카메라로 찍으면 앱을 받을 수 있어요.</p><canvas id="qr" role="img" aria-label="앱 받기 QR 코드"></canvas></div>
+  <p>1. 앱을 받아서 설치해요.</p>
+  <a class="pill" href="/photo-diary.apk">앱 받기</a>
+  <p>2. 앱에서 <b>드라이브 저장</b>을 누르고 구글 계정을 골라요.</p>
+  <p>3. 여기에도 같은 계정으로 들어오면 돼요.</p>
   <div class="ctl"><button class="pill" id="pairclose">닫기</button></div>
 </dialog>
 <dialog id="back" aria-labelledby="backtitle">
@@ -76,26 +54,18 @@
 </dialog>
 <dialog id="me" aria-labelledby="metitle">
   <h2 id="metitle">내 계정</h2>
-  <p id="meinfo"></p>
-  <div id="host"><p>아는 사람을 초대할 수 있어요. 초대 하나로 한 사람만 가입해요.</p><button class="pill" id="invitego">초대 링크 만들기</button><p id="invitelink" class="link" role="status"></p></div>
-  <p>폰을 잃어버렸거나 남의 기기에서 로그인했다면 모두 끊어 주세요.</p>
-  <button class="pill" id="cutall">다른 기기 모두 끊기</button>
-  <form id="closeform"><h3>탈퇴하기</h3><p>글과 사진을 모두 지워요. 되돌릴 수 없으니 백업을 먼저 받아 주세요.</p>
-    <label for="closepass">비밀번호</label><input id="closepass" type="password" autocomplete="current-password" required><button class="pill">탈퇴하고 모두 지우기</button></form>
-  <p id="memsg" role="status"></p>
+  <p id="who" class="link"></p>
+  <h3>연결 끊기</h3><p>구글 계정에서 이 앱을 끊으면 폰과 웹 모두 드라이브를 볼 수 없게 돼요. 저장한 사진은 그대로 남아요.</p>
+  <a class="pill" href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">구글 계정 열기</a>
+  <h3>모두 지우기</h3><p>내 드라이브에서 '찍으면 일기' 폴더를 지우고, 폰에서 앱을 지우면 돼요. 백업을 먼저 받아 주세요.</p>
   <p class="small"><a href="/terms.html" target="_blank">이용약관</a> · <a href="/privacy.html" target="_blank">개인정보 처리방침</a></p>
   <div class="ctl"><button class="pill" id="meclose">닫기</button></div>
-</dialog>
-<dialog id="keep" aria-labelledby="keeptitle">
-  <h2 id="keeptitle">복구 코드를 적어 두세요</h2>
-  <p>비밀번호를 잊었을 때 이 코드로만 다시 들어올 수 있어요. 지금 한 번만 보여 드려요.</p>
-  <p id="keepcode" class="link"></p>
-  <div class="ctl"><button class="pill" id="keepcopy">복사하기</button><button class="go" id="keepok">적어 두었어요</button></div>
 </dialog>
 <dialog id="ask" aria-labelledby="askmsg">
   <p id="askmsg"></p>
   <div class="ctl"><button class="pill" id="no">취소</button><button class="go" id="yes"></button></div>
 </dialog>
+<script src="https://accounts.google.com/gsi/client" async></script>
 <script type="module" src="/app.js"></script>
 </body>
 </html>

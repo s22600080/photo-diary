@@ -54,3 +54,4 @@ dialog{border:0;color:var(--ink);background:var(--bg)}
 #me input{width:100%;padding:12px 14px;border:0;border-radius:14px;background:var(--soft);margin:6px 0 10px}
 .link{overflow-wrap:anywhere;font-weight:700;user-select:all}#keepcode{background:var(--soft);border-radius:14px;padding:14px;font-size:19px;letter-spacing:.04em}
 a{color:inherit}.doc{max-width:720px}.doc h2{font-size:20px;margin:28px 0 6px}.doc p,.doc ul{margin:0 0 8px}
+#login .go:disabled{opacity:.5;cursor:default}#login p.small{margin-top:24px}#me a.pill{display:inline-block;text-decoration:none}#me h3{margin-top:20px}

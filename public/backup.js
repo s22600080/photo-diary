@@ -43,14 +43,14 @@ export function diaryText(list) {
 }
 
 /** list: 오래된 순. 받지 못한 사진 수를 함께 돌려준다. */
-export async function makeBackup(list, withMedia, progress = () => {}, get = fetch) {
+export async function makeBackup(list, withMedia, progress = () => {}, get) {
   const zip = new Zip(), enc = new TextEncoder(), files = {}, missed = [];
   if (withMedia) for (const [i, e] of list.entries()) {
     progress(i, list.length);
     const kinds = e.video ? (e.media & 4 ? ['video'] : e.media & 2 ? ['photo'] : e.media & 1 ? ['thumb'] : []) : e.media & 2 ? ['photo'] : e.media & 1 ? ['thumb'] : [];
     for (const kind of kinds) {
       try {
-        const r = await get(`/api/media/${e.id}/${kind}`);
+        const r = await get(e, kind);
         if (!r.ok) throw new Error(r.status);
         const name = `사진/${stamp(e.taken)}_${e.id.slice(0, 6)}.${EXT[(r.headers.get('Content-Type') ?? '').split(';')[0]] ?? 'bin'}`;
         zip.add(name, new Uint8Array(await r.arrayBuffer()), e.taken);

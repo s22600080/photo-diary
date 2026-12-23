@@ -1,13 +1,9 @@
 {
-  "name": "photo-diary-cloud",
+  "name": "photo-diary",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
   "scripts": {
-    "setup": "node setup.mjs",
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
-    "test": "node test/backup.test.mjs && node test/limits.test.mjs && node test/api.test.mjs"
-  },
-  "devDependencies": { "wrangler": "4.172.1" }
+    "test": "node test/backup.test.mjs && node test/drive.test.mjs"
+  }
 }

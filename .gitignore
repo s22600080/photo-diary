@@ -8,3 +8,6 @@ debug.keystore
 *.jks
 *.p12
 android/out/
+android/out-test/
+android/build/
+android/.gradle/

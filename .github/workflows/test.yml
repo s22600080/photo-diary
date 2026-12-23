@@ -1,0 +1,30 @@
+name: test
+on: { push: { branches: [main, drive] }, pull_request: {} }
+permissions: { contents: read }
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm test
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update -q && sudo apt-get install -y -q default-jdk-headless libandroid-json-org-java libxerial-sqlite-jdbc-java libslf4j-java
+      - run: android/test.sh
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - run: gradle -p android assembleRelease lintRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with: { name: app, path: android/build/outputs/apk/release/*.apk }
