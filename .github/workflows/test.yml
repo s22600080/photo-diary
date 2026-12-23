@@ -15,10 +15,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: sudo apt-get update -q && sudo apt-get install -y -q default-jdk-headless libandroid-json-org-java libxerial-sqlite-jdbc-java libslf4j-java
+      - run: sudo apt-get update -q && sudo apt-get install -y -q default-jdk-headless libandroid-json-org-java libxerial-sqlite-jdbc-java libxerial-sqlite-jdbc-jni libslf4j-java
       - run: android/test.sh
   app:
     runs-on: ubuntu-latest
+    permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -26,5 +27,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.14.3' }
       - run: gradle -p android assembleRelease lintRelease --no-daemon
-      - uses: actions/upload-artifact@v4
-        with: { name: app, path: android/build/outputs/apk/release/*.apk }
+      # 서명 안 된 앱을 app-build 가지에 둔다. 서명은 키가 있는 컴퓨터에서 android/sign.sh로 한다.
+      - if: github.event_name == 'push'
+        run: |
+          mkdir /tmp/b && cp android/build/outputs/apk/release/*.apk /tmp/b/ && echo "$GITHUB_SHA" > /tmp/b/commit.txt
+          cd /tmp/b && git init -q -b app-build && git add . && git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "build $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" app-build
