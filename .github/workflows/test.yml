@@ -31,5 +31,6 @@ jobs:
       - if: github.event_name == 'push'
         run: |
           mkdir /tmp/b && cp android/build/outputs/apk/release/*.apk /tmp/b/ && echo "$GITHUB_SHA" > /tmp/b/commit.txt
+          echo '{"git":{"deploymentEnabled":false}}' > /tmp/b/vercel.json # 앱 파일용 가지는 웹사이트로 내보내지 않는다
           cd /tmp/b && git init -q -b app-build && git add . && git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "build $GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" app-build
