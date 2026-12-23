@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>찍으면 일기</title>
+<link rel="icon" href="/icon.svg"><link rel="manifest" href="/manifest.json"><link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<form id="login" hidden>
+  <h1>찍으면 일기</h1>
+  <label for="key">일기 열쇠를 입력해 주세요.</label>
+  <input id="key" type="password" autocomplete="current-password" spellcheck="false" required>
+  <button class="go">열기</button>
+  <p id="err" role="alert"></p>
+</form>
+<main id="app" hidden>
+  <header>
+    <h1>찍으면 일기</h1>
+    <button class="pill" id="todo" aria-pressed="false">글 안 쓴 것만</button>
+    <button class="pill" id="pairopen">폰 연결</button>
+    <button class="pill" id="backopen">백업 받기</button>
+    <button class="pill" id="logout">로그아웃</button>
+  </header>
+  <p id="msg" role="status"></p>
+  <div id="list"></div>
+  <button class="pill" id="more" hidden>예전 기록 더 보기</button>
+  <p id="space"></p>
+</main>
+<dialog id="play" aria-label="하루 보기">
+  <div id="bar"></div><div id="stage"></div><div id="cap"></div>
+  <div class="ctl"><button class="pill" id="prev">이전</button><button class="pill" id="next">다음</button><button class="pill" id="close">닫기</button></div>
+</dialog>
+<dialog id="pair" aria-labelledby="pairtitle">
+  <h2 id="pairtitle">폰 연결</h2>
+  <form id="pairask">
+    <label for="pairkey">일기 열쇠를 한 번 더 입력해 주세요. 열쇠는 이 컴퓨터에 저장하지 않아요.</label>
+    <input id="pairkey" type="password" autocomplete="off" required>
+    <button class="go">QR 보기</button>
+    <p id="pairerr" role="alert"></p>
+  </form>
+  <div id="pairqr">
+    <p>폰의 카메라로 찍으면 앱 설치와 연결 화면이 열려요.</p>
+    <canvas id="qr" role="img" aria-label="폰 연결 QR 코드"></canvas>
+    <p class="small">이 QR에는 일기 열쇠가 들어 있어요. 다른 사람에게 보여 주거나 캡처해서 보내지 마세요.</p>
+  </div>
+  <div id="pairphone">
+    <p>1. 앱이 없으면 받아서 설치해요. 이미 있으면 넘어가도 돼요.</p>
+    <a class="pill" id="getapp" href="/photo-diary.apk">앱 받기</a>
+    <p>2. 앱에 연결해요.</p>
+    <a class="go" id="openapp">앱에 연결하기</a>
+    <p class="small">설치하느라 이 화면이 사라졌으면 QR을 다시 찍어 주세요.</p>
+  </div>
+  <div class="ctl"><button class="pill" id="pairclose">닫기</button></div>
+</dialog>
+<dialog id="back" aria-labelledby="backtitle">
+  <h2 id="backtitle">백업 받기</h2>
+  <form id="backform">
+    <label for="backmonth">어느 달을 받을까요?</label>
+    <select id="backmonth"></select>
+    <label class="check"><input type="checkbox" id="backmedia" checked> 사진과 영상도 함께</label>
+    <button class="go" id="backgo">압축 파일로 받기</button>
+    <p id="backmsg" role="status"></p>
+    <p class="small">글은 일기.txt에서 바로 읽을 수 있어요. 사진은 긴 쪽 2560px로 줄인 것이에요.</p>
+  </form>
+  <div class="ctl"><button class="pill" id="backclose">닫기</button></div>
+</dialog>
+<dialog id="ask" aria-labelledby="askmsg">
+  <p id="askmsg"></p>
+  <div class="ctl"><button class="pill" id="no">취소</button><button class="go" id="yes"></button></div>
+</dialog>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

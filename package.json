@@ -1,0 +1,12 @@
+{
+  "name": "photo-diary-cloud",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "setup": "node setup.mjs",
+    "dev": "wrangler dev",
+    "test": "node test/backup.test.mjs && node test/limits.test.mjs && node test/api.test.mjs"
+  },
+  "devDependencies": { "wrangler": "4.172.1" }
+}

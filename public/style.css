@@ -1,0 +1,48 @@
+:root{color-scheme:light;--bg:#fafaf8;--ink:#191919;--sub:#62625d;--soft:#efefeb;--on:#fff;--accent:#c9360d}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#141413;--ink:#f1f0ec;--sub:#a9a8a2;--soft:#262624;--on:#141413;--accent:#c9360d}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0}
+:focus-visible{outline:3px solid #2f7df6;outline-offset:2px}
+h1{font-size:28px;letter-spacing:-.03em;margin:0}
+.pill{background:var(--soft);border-radius:99px;padding:9px 16px;font-size:14px;white-space:nowrap}
+.pill[aria-pressed=true]{background:var(--ink);color:var(--on)}
+.go{background:var(--accent);color:#fff;border-radius:99px;padding:12px 22px;font-weight:700}
+#login{max-width:360px;margin:16vh auto 0;padding:0 20px}#login h1{margin-bottom:16px}
+#login input{width:100%;padding:14px 16px;border:0;border-radius:14px;background:var(--soft);margin:10px 0}#login .go{width:100%}
+main{max-width:1240px;margin:0 auto;padding:28px 20px 80px}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header h1{flex:1;min-width:180px}
+#msg{color:var(--sub);min-height:26px;margin:6px 0 0}#space{color:var(--sub);font-size:14px;margin-top:40px}
+.day{display:flex;gap:12px;align-items:center;margin:28px 0 14px}.day h2{font-size:21px;margin:0;letter-spacing:-.02em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:28px 20px}
+.pic{position:relative;display:block;width:100%;aspect-ratio:4/5;padding:0;border-radius:20px;overflow:hidden;background:var(--soft)}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.pic .wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--sub);font-size:14px}
+.pic .t{position:absolute;inset:auto 0 0;padding:48px 16px 12px;text-align:left;color:#fff;font-weight:700;font-size:21px;background:linear-gradient(transparent,#000b)}
+.where{display:flex;align-items:center;gap:6px}
+.card input{flex:1;min-width:0;border:0;background:none;color:var(--sub);padding:9px 4px 6px;font-size:14px}
+.where a{font-size:14px;color:var(--sub);padding:6px}
+.card textarea{width:100%;border:0;background:var(--soft);border-radius:14px;padding:10px 12px;min-height:76px;resize:vertical;display:block}
+.moods{display:flex;gap:6px;margin:2px 0 8px;flex-wrap:wrap}.moods .pill{padding:5px 10px;font-size:13px}
+.del{background:none;color:var(--sub);font-size:13px;padding:6px 4px;margin-top:2px}
+::placeholder{color:var(--sub);opacity:1}
+dialog{border:0;color:var(--ink);background:var(--bg)}
+#ask{border-radius:20px;padding:24px;max-width:min(400px,calc(100vw - 32px))}#ask::backdrop{background:#0008}
+#ask .ctl{justify-content:flex-end}#ask p{margin:0 0 18px}
+.ctl{display:flex;gap:8px;justify-content:center;align-items:center}
+#play{width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;background:#000;color:#fff}
+#play[open]{display:flex;flex-direction:column}
+#bar{display:flex;gap:2px;padding:12px}#bar i{flex:1;height:3px;background:#666}#bar i.on{background:#fff}
+#stage{flex:1;min-height:0}#stage>*{width:100%;height:100%;object-fit:contain}
+#cap{padding:14px 20px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:28vh;overflow:auto;font-size:18px}
+#play .ctl{padding:0 0 18px}#play .pill{background:#2c2c2c;color:#fff}
+#pair{border-radius:20px;padding:24px;width:min(400px,calc(100vw - 32px))}#pair::backdrop{background:#0008}
+#pair h2{margin:0 0 10px}#pair p{margin:12px 0}#pair .small{font-size:14px;color:var(--sub)}
+#pair input{width:100%;padding:12px 14px;border:0;border-radius:14px;background:var(--soft);margin:10px 0}
+#pair a{display:inline-block;color:var(--ink);text-decoration:none}#pair a.go{color:#fff}
+#qr{display:block;width:240px;height:240px;margin:0 auto;border-radius:12px;image-rendering:pixelated}
+#back{border-radius:20px;padding:24px;width:min(400px,calc(100vw - 32px))}#back::backdrop{background:#0008}
+#back h2{margin:0 0 10px}#back p{margin:12px 0}#back .small{font-size:14px;color:var(--sub)}
+#back select{width:100%;padding:12px 14px;border:0;border-radius:14px;background:var(--soft);color:var(--ink);font:inherit;margin:10px 0}
+#back .check{display:flex;gap:8px;align-items:center;margin:6px 0 16px;min-height:44px}#back .check input{width:20px;height:20px}
+#back button:disabled{opacity:.5}

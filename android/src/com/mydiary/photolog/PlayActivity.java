@@ -1,0 +1,106 @@
+package com.mydiary.photolog;
+
+import android.app.Activity;
+import android.media.MediaPlayer;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.VideoView;
+import java.util.ArrayList;
+import java.util.List;
+
+/** 하루를 시간순으로 이어 보여 준다. 왼쪽을 누르면 이전, 오른쪽은 다음. */
+public class PlayActivity extends Activity {
+    private final List<Entry> reel = new ArrayList<Entry>();
+    private final Handler handler = new Handler();
+    private FrameLayout stage;
+    private TextView caption;
+    private LinearLayout progress;
+    private int pos;
+    private final Runnable next = new Runnable() { @Override public void run() { step(1); } };
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        for (Entry e : Store.get(this).query(null, "taken"))
+            if (e.day().equals(getIntent().getStringExtra("day"))) reel.add(e);
+        if (reel.isEmpty()) { finish(); return; }
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(0xFF000000);
+        stage = new FrameLayout(this);
+        root.addView(stage);
+        caption = Ui.text(this, "", 18, 0xFFFFFFFF);
+        int p = Ui.dp(this, 20);
+        caption.setPadding(p, p, p, p);
+        caption.setBackgroundColor(0x99000000);
+        root.addView(caption, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        View touch = new View(this);
+        touch.setOnTouchListener(new View.OnTouchListener() {
+            @Override public boolean onTouch(View v, MotionEvent ev) {
+                if (ev.getAction() == MotionEvent.ACTION_UP) step(ev.getX() < v.getWidth() / 3f ? -1 : 1);
+                return true;
+            }
+        });
+        root.addView(touch);
+        progress = new LinearLayout(this);
+        progress.setPadding(Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10), 0);
+        for (int i = 0; i < reel.size(); i++) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(this, 3), 1);
+            lp.rightMargin = lp.leftMargin = reel.size() > 40 ? 0 : Ui.dp(this, 2);
+            progress.addView(new View(this), lp);
+        }
+        root.addView(progress, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
+        setContentView(root);
+        pos = state != null ? state.getInt("pos") : 0;
+    }
+
+    private void show() {
+        handler.removeCallbacks(next);
+        stage.removeAllViews();
+        Entry e = reel.get(pos);
+        for (int i = 0; i < progress.getChildCount(); i++)
+            progress.getChildAt(i).setBackgroundColor(i <= pos ? 0xFFFFFFFF : 0x55FFFFFF);
+        caption.setText(e.time() + "  ·  " + e.where() + (e.text.length() > 0 ? "\n" + e.text : ""));
+        FrameLayout.LayoutParams fit = new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER);
+        if (e.video) {
+            VideoView v = new VideoView(this);
+            stage.addView(v, fit);
+            v.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
+                @Override public void onCompletion(MediaPlayer m) { step(1); }
+            });
+            v.setOnErrorListener(new MediaPlayer.OnErrorListener() {
+                @Override public boolean onError(MediaPlayer m, int a, int b) { handler.postDelayed(next, 1000); return true; }
+            });
+            CloudApi cloud = Cloud.api(this);
+            boolean here = !e.uri.startsWith("cloud:");
+            if (here) try { getContentResolver().openAssetFileDescriptor(Uri.parse(e.uri), "r").close(); } catch (Exception x) { here = false; }
+            if (here || cloud == null) v.setVideoURI(Uri.parse(e.uri));
+            else v.setVideoURI(Uri.parse(cloud.base + "/api/media/" + e.uuid + "/video"),
+                    java.util.Collections.singletonMap("Authorization", "Bearer " + cloud.key));
+            v.start();
+        } else {
+            ImageView img = new ImageView(this);
+            stage.addView(img, fit);
+            Ui.load(img, e, 1600);
+            handler.postDelayed(next, 3500);
+        }
+    }
+
+    private void step(int d) {
+        if (pos + d >= reel.size()) { finish(); return; }
+        pos = Math.max(0, pos + d);
+        show();
+    }
+
+    @Override protected void onResume() { super.onResume(); if (!reel.isEmpty()) show(); }
+    @Override protected void onPause() { super.onPause(); handler.removeCallbacks(next); if (stage != null) stage.removeAllViews(); }
+    @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); out.putInt("pos", pos); }
+}

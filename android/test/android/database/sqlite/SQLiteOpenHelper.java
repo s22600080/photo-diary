@@ -1,0 +1,3 @@
+package android.database.sqlite; import android.content.Context;
+public abstract class SQLiteOpenHelper { final SQLiteDatabase d; public SQLiteOpenHelper(Context c,String n,Object f,int v){d=new SQLiteDatabase(c.db);int now=d.rawQuery("SELECT count(*) FROM sqlite_master WHERE name='entry'",null) instanceof android.database.Cursor q&&q.moveToFirst()&&q.getInt(0)>0?1:0;if(now==0)onCreate(d);else onUpgrade(d,1,v);}
+ public abstract void onCreate(SQLiteDatabase d); public abstract void onUpgrade(SQLiteDatabase d,int a,int b); public SQLiteDatabase getWritableDatabase(){return d;} public SQLiteDatabase getReadableDatabase(){return d;} }

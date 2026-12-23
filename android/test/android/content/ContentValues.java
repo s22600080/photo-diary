@@ -1,0 +1,1 @@
+package android.content; public class ContentValues { public final java.util.LinkedHashMap<String,Object> m=new java.util.LinkedHashMap<>(); public void put(String k,Object v){m.put(k,v);} public String getAsString(String k){Object o=m.get(k);return o==null?null:o.toString();} }

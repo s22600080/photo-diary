@@ -1,0 +1,10 @@
+node_modules/
+.wrangler/
+.dev.vars
+diary-key.txt
+.deploy-result.txt
+debug.keystore
+*.keystore
+*.jks
+*.p12
+android/out/
