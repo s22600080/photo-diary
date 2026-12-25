@@ -9,6 +9,12 @@ export function registerStorageProxy(app: Express) {
       return;
     }
 
+    // Fail closed for private storage keys: private assets must be served through authenticated endpoints.
+    if (key.startsWith("private/") || key === "private") {
+      res.status(404).send("Not found");
+      return;
+    }
+
     if (!ENV.forgeApiUrl || !ENV.forgeApiKey) {
       res.status(500).send("Storage proxy not configured");
       return;

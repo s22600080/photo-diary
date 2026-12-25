@@ -5,27 +5,44 @@ import { SymbolWeight, SymbolViewProps } from "expo-symbols";
 import { ComponentProps } from "react";
 import { type ColorValue, type StyleProp, type TextStyle } from "react-native";
 
-type IconMapping = Partial<Record<Extract<SymbolViewProps["name"], string>, ComponentProps<typeof MaterialIcons>["name"]>>;
+type IconMapping = Partial<
+  Record<
+    Extract<SymbolViewProps["name"], string>,
+    ComponentProps<typeof MaterialIcons>["name"]
+  >
+>;
 type IconSymbolName = keyof typeof MAPPING;
 type MaterialIconColor = ComponentProps<typeof MaterialIcons>["color"];
 
-/**
- * Add your SF Symbols to Material Icons mappings here.
- * - see Material Icons in the [Icons Directory](https://icons.expo.fyi).
- * - see SF Symbols in the [SF Symbols](https://developer.apple.com/sf-symbols/) app.
- */
 const MAPPING = {
   "house.fill": "home",
+  "book.closed.fill": "auto-stories",
+  "calendar": "calendar-month",
+  "magnifyingglass": "search",
+  "gearshape.fill": "tune",
+  "camera.fill": "photo-camera",
+  "photo.on.rectangle": "photo-library",
+  "play.fill": "play-arrow",
+  "pause.fill": "pause",
+  "chevron.left": "chevron-left",
+  "chevron.right": "chevron-right",
+  "xmark": "close",
+  "checkmark": "check",
+  "mappin.and.ellipse": "place",
+  "tag.fill": "local-offer",
+  "trash": "delete-outline",
+  "plus": "add",
+  "sparkles": "auto-awesome",
+  "clock": "schedule",
+  "pencil": "edit",
+  "person.crop.circle": "account-circle",
+  "icloud.fill": "cloud-done",
+  "bell.fill": "notifications",
+  "arrow.clockwise": "refresh",
   "paperplane.fill": "send",
   "chevron.left.forwardslash.chevron.right": "code",
-  "chevron.right": "chevron-right",
 } satisfies IconMapping;
 
-/**
- * An icon component that uses native SF Symbols on iOS, and Material Icons on Android and web.
- * This ensures a consistent look across platforms, and optimal resource usage.
- * Icon `name`s are based on SF Symbols and require manual mapping to Material Icons.
- */
 export function IconSymbol({
   name,
   size = 24,
@@ -38,7 +55,12 @@ export function IconSymbol({
   style?: StyleProp<TextStyle>;
   weight?: SymbolWeight;
 }) {
-  // React Native's ColorValue (what tabBarIcon passes) is wider than the vector-icons typing;
-  // the value is forwarded unchanged to the underlying Text style.
-  return <MaterialIcons color={color as MaterialIconColor} size={size} name={MAPPING[name]} style={style} />;
+  return (
+    <MaterialIcons
+      color={color as MaterialIconColor}
+      size={size}
+      name={MAPPING[name]}
+      style={style}
+    />
+  );
 }

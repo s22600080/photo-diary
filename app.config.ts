@@ -30,9 +30,8 @@ const env = {
   // App branding - update these values directly (do not use env vars)
   appName: "찍으면 일기",
   appSlug: "photodiary",
-  // S3 URL of the app logo - set this to the URL returned by generate_image when creating custom logo
-  // Leave empty to use the default icon from assets/images/icon.png
-  logoUrl: "",
+  // Project logo metadata for Manus platform branding
+  logoUrl: "./assets/images/icon.png",
   scheme: schemeFromBundleId,
   iosBundleId: bundleId,
   androidPackage: bundleId,
@@ -71,20 +70,28 @@ const config: ExpoConfig = {
   ios: {
     supportsTablet: true,
     bundleIdentifier: env.iosBundleId,
-    "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
-      }
+    infoPlist: {
+      ITSAppUsesNonExemptEncryption: false,
+      NSCameraUsageDescription: "찍은 사진을 오늘의 일기로 바로 남기기 위해 카메라 권한이 필요해요.",
+      NSPhotoLibraryUsageDescription: "앨범에서 고른 사진으로 일기를 만들기 위해 사진 접근 권한이 필요해요.",
+      NSLocationWhenInUseUsageDescription: "사진을 찍은 장소를 일기에 자동으로 적어 두기 위해 위치 권한을 사용해요.",
+    },
   },
   android: {
     adaptiveIcon: {
-      backgroundColor: "#E6F4FE",
+      backgroundColor: "#E2411D",
       foregroundImage: "./assets/images/android-icon-foreground.png",
       backgroundImage: "./assets/images/android-icon-background.png",
       monochromeImage: "./assets/images/android-icon-monochrome.png",
     },
     predictiveBackGestureEnabled: false,
     package: env.androidPackage,
-    permissions: ["POST_NOTIFICATIONS"],
+    permissions: [
+      "POST_NOTIFICATIONS",
+      "CAMERA",
+      "ACCESS_COARSE_LOCATION",
+      "ACCESS_FINE_LOCATION",
+    ],
     intentFilters: [
       {
         action: "VIEW",
@@ -108,6 +115,19 @@ const config: ExpoConfig = {
     "expo-asset",
     "expo-router",
     [
+      "expo-image-picker",
+      {
+        photosPermission: "앨범에서 사진 일기를 고르기 위해 사진 접근 권한이 필요해요.",
+        cameraPermission: "사진을 찍어 바로 일기로 남기기 위해 카메라 권한이 필요해요.",
+      },
+    ],
+    [
+      "expo-location",
+      {
+        locationWhenInUsePermission: "사진을 찍은 장소를 일기에 자동으로 적어 두기 위해 위치 권한을 사용해요.",
+      },
+    ],
+    [
       "expo-audio",
       {
         microphonePermission: "Allow $(PRODUCT_NAME) to access your microphone.",
@@ -124,11 +144,11 @@ const config: ExpoConfig = {
       "expo-splash-screen",
       {
         image: "./assets/images/splash-icon.png",
-        imageWidth: 200,
+        imageWidth: 180,
         resizeMode: "contain",
-        backgroundColor: "#ffffff",
+        backgroundColor: "#FAFAF8",
         dark: {
-          backgroundColor: "#000000",
+          backgroundColor: "#141413",
         },
       },
     ],
