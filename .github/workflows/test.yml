@@ -25,15 +25,16 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.14.3' }
-      - run: gradle -p android assembleDebug assembleRelease bundleRelease lintRelease --no-daemon
+      - run: mkdir apks && set -o pipefail && gradle -p android assembleDebug assembleRelease bundleRelease lintRelease --no-daemon --continue 2>&1 | tee apks/gradle.txt
       - run: |
-          mkdir apks && cd android/build/outputs
+          cd android/build/outputs
           cp apk/debug/*.apk ../../../apks/debug.apk
           cp apk/release/*.apk ../../../apks/release-unsigned.apk
           cp bundle/release/*.aab ../../../apks/release-unsigned.aab
       - if: always()
         run: mkdir -p apks && cp android/build/reports/lint-results-release.txt apks/ || true
-      - uses: actions/upload-artifact@v4
+      - if: always()
+        uses: actions/upload-artifact@v4
         with: { name: apks, path: apks }
   device:
     needs: app

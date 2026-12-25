@@ -209,7 +209,7 @@ function calendar() {
     for (const e of here) { const k = MOODS.indexOf(e.mood); if (k >= 0) moods[k]++; }
   }
   $('caldays').replaceChildren(...out);
-  $('calsum').textContent = `${run(days, today)}일째 이어서 기록 · 이 달 사진 ${photos}장 · 글 쓴 날 ${wrote}일` + (moods.some(Boolean) ? `\n😊 ${moods[0]}  😐 ${moods[1]}  😔 ${moods[2]}` : '');
+  $('calsum').textContent = (run(days, today) ? `${run(days, today)}일째 이어서 기록 · ` : '') + `이 달 사진 ${photos}장 · 글 쓴 날 ${wrote}일` + (moods.some(Boolean) ? `\n😊 ${moods[0]}  😐 ${moods[1]}  😔 ${moods[2]}` : '');
 }
 const turnMonth = by => { const [y, m] = month.split('-').map(Number); month = keyOf(new Date(y, m - 1 + by, 1)).slice(0, 7); calendar(); };
 $('calopen').onclick = () => { month = (onlyDay || keyOf(Date.now())).slice(0, 7); calendar(); $('cal').showModal(); };
