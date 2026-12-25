@@ -45,7 +45,7 @@
 
 ## 폰 앱 새로 내기
 1. `android/build.gradle`의 `versionCode`를 올리고 올립니다. GitHub가 서명 안 된 앱을 `app-build` 가지에 둡니다.
-2. `android/sign.sh 받은파일.apk debug.keystore`로 서명하면 `public/photo-diary.apk`가 바뀝니다. **원래 키로 서명해야** 깔린 앱이 업데이트됩니다. 키는 GitHub에 올리지 마세요.
+2. 1.1부터는 스토어용 키로 서명한 파일을 `public/photo-diary.apk`에 둡니다. 옛 1.0(개발용 키)이 깔린 폰은 지우고 새로 깔아야 합니다. **원래 키로 서명해야** 깔린 앱이 업데이트됩니다. 키는 GitHub에 올리지 마세요.
 
 ## 상용화 전에
 - [ ] 실제 폰과 구글 계정으로 시험하기
