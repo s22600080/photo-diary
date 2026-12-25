@@ -123,11 +123,13 @@ def _():
     sh('settings put system font_scale 1.5'); time.sleep(1); sh(f'am force-stop {PKG}'); start(); wait('^달력$'); shot('19-big'); tap('^달력$'); time.sleep(1.5); shot('20-big-calendar'); sh('settings put system font_scale 1.0'); time.sleep(1)
 @check('앱이 닫혀 있어도 새 사진을 담는다')
 def _():
-    sh('input keyevent HOME'); time.sleep(1); clock(today + datetime.timedelta(minutes=90))
+    count = lambda: int(sh(f"sqlite3 /data/data/{PKG}/databases/diary.db 'select count(*) from entry'").strip())
+    sh('input keyevent HOME'); time.sleep(1); before = count(); clock(today + datetime.timedelta(minutes=90))
     sh('cp /sdcard/DCIM/Camera/$(ls /sdcard/DCIM/Camera | head -1) /sdcard/DCIM/Camera/NEW.jpg; content call --uri content://media --method scan_volume --arg external_primary')
     sh(f'cmd jobscheduler run -f {PKG} 1'); time.sleep(8)
-    n = sh(f'run-as {PKG} ls databases'); start(); wait('^달력$')
-    return 'diary.db' in n
+    if 'photolog' in focus(): raise AssertionError('앱이 열려 있다')
+    if count() != before + 1: raise AssertionError(f'{before} -> {count()}')
+    sh(f'am force-stop {PKG}'); start(); wait('^달력$')
 @check('잠그면 휴대폰 비밀번호를 물어본다')
 def _():
     sh('locksettings set-pin 1234'); sh(f'am force-stop {PKG}'); start(); tap('^설정$'); tap('일기 잠그기', last=True); time.sleep(1)
