@@ -1,6 +1,7 @@
 import qrcode from './qrcode.js';
 import { makeBackup, monthOf } from './backup.js';
 import { Diary, Drive } from './drive.js';
+import { byDay, cover, keyOf, memory, run } from './look.js';
 import { CLIENT_ID } from './config.js';
 
 const $ = id => document.getElementById(id);
@@ -9,7 +10,7 @@ const MOODS = ['😊 좋음', '😐 보통', '😔 별로'];
 const THUMB = 1, VIDEO = 4, STEP = 120;
 const LOST = '인터넷 연결을 확인해 주세요.';
 
-let diary = null, onlyTodo = false, limit = STEP, stale = false, busy = false, saving = false, timer;
+let diary = null, onlyTodo = false, onlyDay = '', limit = STEP, stale = false, busy = false, saving = false, timer;
 
 const say = s => { $('msg').textContent = s; };
 const day = t => new Date(t).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
@@ -162,7 +163,8 @@ function render(force) {
   // 글을 쓰는 중에는 화면을 갈아 끼우지 않는다
   if (!force && document.activeElement?.closest?.('.card')) { stale = true; return; }
   stale = false;
-  const all = list().filter(e => !onlyTodo || !e.text).sort((a, b) => b.taken - a.taken || (a.id < b.id ? 1 : -1));
+  recall();
+  const all = list().filter(e => (!onlyTodo || !e.text) && (!onlyDay || keyOf(e.taken) === onlyDay)).sort((a, b) => b.taken - a.taken || (a.id < b.id ? 1 : -1));
   const out = document.createDocumentFragment();
   let now = '', grid;
   for (const e of all.slice(0, limit)) {
@@ -178,6 +180,43 @@ function render(force) {
   $('list').replaceChildren(out);
   $('more').hidden = all.length <= limit;
 }
+/* 달력과 몇 년 전 오늘 */
+let month = keyOf(Date.now()).slice(0, 7);
+function showDay(key) { onlyDay = key; limit = STEP; $('alldays').hidden = !key; $('cal').close(); render(true); scrollTo(0, 0); }
+function recall() {
+  const m = onlyDay || onlyTodo ? null : memory(byDay(list()), keyOf(Date.now())), b = $('memory');
+  b.hidden = !m;
+  if (!m) return;
+  const e = cover(m.entries), img = el('img'), say = el('span');
+  img.alt = ''; picture(e, 'thumb').then(u => { img.src = u; }, () => img.remove());
+  say.append(el('b', '', `${m.ago}년 전 오늘`), el('span', '', e.text || `사진 ${m.entries.length}장`));
+  b.replaceChildren(img, say); b.onclick = () => showDay(m.key);
+}
+function calendar() {
+  const [y, m] = month.split('-').map(Number), days = byDay(list()), today = keyOf(Date.now()), out = [];
+  $('calmonth').textContent = `${y}년 ${m}월`;
+  $('calnext').disabled = month >= today.slice(0, 7);
+  for (let i = new Date(y, m - 1, 1).getDay(); i > 0; i--) out.push(el('i'));
+  let photos = 0, wrote = 0; const moods = [0, 0, 0];
+  for (let n = 1; n <= new Date(y, m, 0).getDate(); n++) {
+    const key = `${month}-${String(n).padStart(2, '0')}`, here = days.get(key);
+    if (!here) { out.push(el('i', key === today ? 'today' : '', n)); continue; }
+    const b = el('button'), img = el('img');
+    b.setAttribute('aria-label', `${m}월 ${n}일, 기록 ${here.length}개`);
+    img.alt = ''; picture(cover(here), 'thumb').then(u => { img.src = u; }, () => img.remove());
+    b.append(img, el('span', '', n)); b.onclick = () => showDay(key); out.push(b);
+    photos += here.length; wrote += here.some(e => e.text);
+    for (const e of here) { const k = MOODS.indexOf(e.mood); if (k >= 0) moods[k]++; }
+  }
+  $('caldays').replaceChildren(...out);
+  $('calsum').textContent = (run(days, today) ? `${run(days, today)}일째 이어서 기록 · ` : '') + `이 달 사진 ${photos}장 · 글 쓴 날 ${wrote}일` + (moods.some(Boolean) ? `\n😊 ${moods[0]}  😐 ${moods[1]}  😔 ${moods[2]}` : '');
+}
+const turnMonth = by => { const [y, m] = month.split('-').map(Number); month = keyOf(new Date(y, m - 1 + by, 1)).slice(0, 7); calendar(); };
+$('calopen').onclick = () => { month = (onlyDay || keyOf(Date.now())).slice(0, 7); calendar(); $('cal').showModal(); };
+$('calprev').onclick = () => turnMonth(-1);
+$('calnext').onclick = () => turnMonth(1);
+$('calclose').onclick = () => $('cal').close();
+$('alldays').onclick = () => showDay('');
 document.addEventListener('focusout', () => setTimeout(() => { if (stale) render(); }, 200));
 $('more').onclick = () => { limit += STEP; render(true); };
 $('todo').onclick = () => { onlyTodo = !onlyTodo; $('todo').setAttribute('aria-pressed', onlyTodo); render(true); };

@@ -23,7 +23,25 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 class Ui {
-    static final int ACCENT = 0xFFFF5A36, INK = 0xFF191919, SUB = 0xFF8A8A86, BG = 0xFFFAFAF8, SOFT = 0xFFEFEFEB;
+    static final int ACCENT = 0xFFE8431F;
+    static int INK = 0xFF191919, SUB = 0xFF6B6B67, BG = 0xFFFAFAF8, SOFT = 0xFFEDEDE8;
+
+    /** 휴대폰의 밝은 화면·어두운 화면 설정을 따른다 */
+    static void theme(Context c) {
+        boolean dark = (c.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        INK = dark ? 0xFFF2F2EE : 0xFF191919;
+        SUB = dark ? 0xFFA9A9A3 : 0xFF6B6B67;
+        BG = dark ? 0xFF141413 : 0xFFFAFAF8;
+        SOFT = dark ? 0xFF2A2A28 : 0xFFEDEDE8;
+    }
+    /** 화면 위의 돌아가기 */
+    static TextView back(final android.app.Activity c) {
+        TextView t = bold(c, "‹  돌아가기", 16, INK);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setMinHeight(dp(c, 52));
+        t.setOnClickListener(v -> c.finish());
+        return t;
+    }
     private static final ExecutorService POOL = Executors.newFixedThreadPool(2);
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final LruCache<String, Bitmap> CACHE = new LruCache<String, Bitmap>((int) (Runtime.getRuntime().maxMemory() / 6)) {
@@ -53,6 +71,7 @@ class Ui {
     static TextView pill(Context c, String s) {
         TextView t = text(c, s, 14, INK);
         t.setGravity(Gravity.CENTER);
+        t.setMinHeight(dp(c, 48));
         t.setPadding(dp(c, 16), dp(c, 10), dp(c, 16), dp(c, 10));
         t.setClickable(true);
         select(t, false);
@@ -60,7 +79,7 @@ class Ui {
     }
     static void select(TextView t, boolean on) {
         Context c = t.getContext();
-        t.setTextColor(on ? 0xFFFFFFFF : INK);
+        t.setTextColor(on ? BG : INK);
         t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), round(c, on ? INK : SOFT, 100), null));
     }
     static void clip(View v, int radius) {

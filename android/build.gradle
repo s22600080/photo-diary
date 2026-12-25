@@ -2,10 +2,11 @@ plugins { id 'com.android.application' version '8.13.0' }
 android {
     namespace 'com.mydiary.photolog'
     compileSdk 36
-    defaultConfig { minSdk 26; targetSdk 34; versionCode 10; versionName '1.0' }
+    defaultConfig { minSdk 26; targetSdk 36; versionCode 11; versionName '1.1' }
     sourceSets.main { manifest.srcFile 'AndroidManifest.xml'; java.srcDirs = ['src']; res.srcDirs = ['res'] }
+    buildFeatures { buildConfig true }
     buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'keep.pro' } }
-    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
-    lint { checkReleaseBuilds true; abortOnError true; disable 'OldTargetApi', 'ExpiredTargetSdkVersion', 'GradleDependency', 'AndroidGradlePluginVersion' }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds true; abortOnError true; disable 'GradleDependency', 'AndroidGradlePluginVersion' }
 }
 dependencies { implementation 'com.google.android.gms:play-services-auth:21.6.0' }

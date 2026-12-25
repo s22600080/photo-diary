@@ -25,6 +25,8 @@ import java.util.regex.Pattern;
 class Importer {
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("p", 0); }
     static boolean isOn(Context c) { return prefs(c).getBoolean("on", true); }
+    /** 많이 가져올 때 중간중간 화면을 채운다. 화면이 떠 있을 때만 있다. */
+    static volatile Runnable onBatch;
 
     static boolean allowed(Context c) {
         String p = Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_IMAGES" : Manifest.permission.READ_EXTERNAL_STORAGE;
@@ -110,8 +112,9 @@ class Importer {
         // 갤러리에 보이는 모든 앨범. 꺼 둔 앨범만 건너뛴다.
         String[] cols = {"_id", "date_added", "datetaken", "bucket_id", "_data", "_display_name", "_size"};
         String where = "date_added>=? AND _size>0";
-        Cursor q = c.getContentResolver().query(base, cols, where, new String[]{String.valueOf(since(c))}, null);
+        Cursor q = c.getContentResolver().query(base, cols, where, new String[]{String.valueOf(since(c))}, "date_added DESC");
         if (q == null) return;
+        int added = 0;
         try {
             while (q.moveToNext()) {
                 Uri uri = ContentUris.withAppendedId(base, q.getLong(0));
@@ -121,10 +124,12 @@ class Importer {
                 v.put("video", video ? 1 : 0);
                 long taken = q.getLong(2);
                 v.put("uuid", key(taken, q.getString(5), q.getLong(6)));
-                v.put("taken", taken > 0 ? taken : q.getLong(1) * 1000);
+                v.put("taken", taken > 0 ? taken : (taken = video ? 0 : shot(c, uri)) > 0 ? taken : q.getLong(1) * 1000);
                 double[] at = location(c, uri, video);
                 if (at != null) { v.put("lat", at[0]); v.put("lng", at[1]); }
                 Store.get(c).insert(v);
+                Runnable show = onBatch;
+                if (++added % 60 == 0 && show != null) show.run();
             }
         } finally { q.close(); }
     }
@@ -156,6 +161,16 @@ class Importer {
                 return x.getLatLong(f) ? new double[]{f[0], f[1]} : null;
             } finally { in.close(); }
         } catch (Exception e) { return null; }
+    }
+
+    /** 옮겨 온 사진은 갤러리가 찍은 때를 모를 수 있다. 사진 안에 적힌 때를 읽는다. */
+    private static long shot(Context c, Uri uri) {
+        try (InputStream in = c.getContentResolver().openInputStream(uri)) {
+            String s = new ExifInterface(in).getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL);
+            if (s == null) return 0;
+            long t = new java.text.SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US).parse(s).getTime();
+            return t > System.currentTimeMillis() + 86_400_000L ? 0 : t;
+        } catch (Exception e) { return 0; }
     }
 
     private static void namePlaces(Context c) {

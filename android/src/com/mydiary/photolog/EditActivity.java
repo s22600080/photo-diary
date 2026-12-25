@@ -1,6 +1,5 @@
 package com.mydiary.photolog;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -15,8 +14,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import java.util.List;
 
-public class EditActivity extends Activity {
-    private static final String[] MOODS = {"😊 좋음", "😐 보통", "😔 별로"};
+public class EditActivity extends Screen {
+    static final String[] MOODS = {"😊 좋음", "😐 보통", "😔 별로"};
     private final TextView[] buttons = new TextView[3];
     private Entry e;
     private EditText place, text;
@@ -33,7 +32,8 @@ public class EditActivity extends Activity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(p, Ui.dp(this, 8), p, p);
         TextView back = Ui.bold(this, "‹  저장하고 돌아가기", 16, Ui.INK);
-        back.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 16));
+        back.setGravity(Gravity.CENTER_VERTICAL);
+        back.setMinHeight(Ui.dp(this, 52));
         back.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { finish(); }
         });
@@ -59,6 +59,9 @@ public class EditActivity extends Activity {
         place.setHint("장소 적기");
         place.setText(e.place);
         place.setTextSize(16);
+        place.setTextColor(Ui.INK);
+        place.setHintTextColor(Ui.SUB);
+        place.setMinHeight(Ui.dp(this, 48));
         place.setSingleLine();
         place.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(200)});
         place.setBackground(null);
@@ -83,6 +86,8 @@ public class EditActivity extends Activity {
         text.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(20000)});
         text.setGravity(Gravity.TOP);
         text.setTextSize(17);
+        text.setTextColor(Ui.INK);
+        text.setHintTextColor(Ui.SUB);
         text.setLineSpacing(0, 1.3f);
         text.setText(e.text);
         text.setBackground(Ui.round(this, Ui.SOFT, 18));
@@ -135,5 +140,6 @@ public class EditActivity extends Activity {
         if (!mood.equals(e.mood)) s.edit(e.id, "mood", mood);
         e.place = p; e.text = t; e.mood = mood;
         SyncJob.schedule(this);
+        new Thread(() -> Widget.refresh(getApplicationContext())).start();
     }
 }
