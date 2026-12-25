@@ -124,6 +124,7 @@ public class MainActivity extends Screen {
         Ui.select(shoot, true);
         shoot.setBackground(Ui.round(this, Ui.ACCENT, 100));
         shoot.setTextSize(17);
+        shoot.setTextColor(0xFFFFFFFF);
         shoot.setPadding(Ui.dp(this, 32), Ui.dp(this, 17), Ui.dp(this, 32), Ui.dp(this, 17));
         shoot.setElevation(Ui.dp(this, 6));
         shoot.setOnClickListener(new View.OnClickListener() {

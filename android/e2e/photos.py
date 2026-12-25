@@ -30,5 +30,5 @@ for i, t in enumerate(shots):
     e[0x0132] = s; e.get_ifd(0x8769)[0x9003] = s; e.get_ifd(0x8769)[0x9004] = s
     if i % 2: e.get_ifd(0x8769)[0x9011] = '+09:00' # 시간대를 적지 않는 카메라도 있다
     im.save(out / f'IMG_{t:%Y%m%d_%H%M%S}.jpg', quality=88, exif=e)
-    if i % 3 == 0: os.utime(out / f'IMG_{t:%Y%m%d_%H%M%S}.jpg', (t.timestamp(),) * 2) # 나머지는 옮겨 온 사진처럼 파일 시각이 다르다
+    if i % 3 == 0: os.utime(out / f'IMG_{t:%Y%m%d_%H%M%S}.jpg', (t.replace(tzinfo=datetime.timezone(datetime.timedelta(hours=9))).timestamp(),) * 2) # 나머지는 옮겨 온 사진처럼 파일 시각이 다르다
 print(len(shots))
