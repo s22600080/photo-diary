@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { byDay, cover, keyOf, memory, run } from '../public/look.js';
+import { byDay, cover, keyOf, memory, run, match } from '../public/look.js';
 
 const at = s => new Date(s).getTime();
 const e = (s, more = {}) => ({ taken: at(s), text: '', mood: '', video: 0, ...more });
@@ -22,4 +22,12 @@ test('대표 사진은 글이 있는 것, 그다음 나중 것', () => {
   assert.equal(cover([a, b]), b);
   assert.equal(cover([a, c, b]), c);
   assert.equal(keyOf(a.taken), '2026-01-01');
+});
+
+test('검색은 장소와 글의 낱말을 모두 찾고 기분을 맞춘다', () => {
+  const e = { place: '한강 공원', text: 'Sunset 산책', mood: '😊 좋음' };
+  assert.ok(match(e, '', ''));
+  assert.ok(match(e, '한강 sunset', '😊 좋음'));
+  assert.ok(!match(e, '한강 바다', ''));
+  assert.ok(!match(e, '', '😔 별로'));
 });

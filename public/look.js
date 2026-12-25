@@ -27,3 +27,9 @@ export function cover(entries) {
   const score = e => (e.text ? 4 : 0) + (e.mood ? 2 : 0) + (e.video ? 0 : 1);
   return entries.reduce((a, b) => (score(b) > score(a) || (score(b) === score(a) && b.taken > a.taken) ? b : a));
 }
+
+/* 검색: 장소와 글에서 낱말을 모두 찾고, 기분을 골랐으면 기분도 맞춘다. */
+export const match = (e, query, mood) => {
+  const hay = `${e.place ?? ''}\n${e.text ?? ''}`.toLocaleLowerCase('ko-KR');
+  return (!mood || e.mood === mood) && query.toLocaleLowerCase('ko-KR').split(/\s+/).every(w => hay.includes(w));
+};

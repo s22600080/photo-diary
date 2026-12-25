@@ -69,3 +69,7 @@ a{color:inherit}.doc{max-width:720px}.doc h2{font-size:20px;margin:28px 0 6px}.d
 #caldays img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.7); }
 #caldays span { position: relative; color: #fff; font-weight: 700; }
 #calsum { white-space: pre-line; text-align: center; }
+
+#find { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+#q { flex: 1; min-width: 220px; max-width: 420px; padding: 11px 16px; border: 0; border-radius: 99px; background: var(--soft); }
+#find .moods { margin: 0; }
