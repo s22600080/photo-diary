@@ -84,7 +84,8 @@ public class MainActivity extends Screen {
         slide.setHorizontalScrollBarEnabled(false);
         slide.addView(bar);
         if (onlyDay == null) top.addView(slide);
-        hint = Ui.text(this, "", 14, Ui.SUB);
+        hint = Ui.text(this, "", 15, Ui.SUB);
+        hint.setLineSpacing(0, 1.25f);
         hint.setPadding(0, Ui.dp(this, 10), 0, 0);
         top.addView(hint);
         permit = Ui.pill(this, "사진 접근 ‘모두 허용’ 하기");
@@ -94,10 +95,12 @@ public class MainActivity extends Screen {
                 else startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
             }
         });
-        top.addView(permit, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams below = new LinearLayout.LayoutParams(-2, -2);
+        below.topMargin = Ui.dp(this, 16);
+        top.addView(permit, below);
         past = Ui.pill(this, "지난 사진 가져오기");
         past.setOnClickListener(v -> SettingsActivity.past(this));
-        top.addView(past, new LinearLayout.LayoutParams(-2, -2));
+        top.addView(past, below);
         root.addView(top);
         auto.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { toggle(); }

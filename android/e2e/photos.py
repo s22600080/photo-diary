@@ -1,5 +1,5 @@
 """시험과 스토어 그림에 쓸 사진을 그린다. 진짜 사람이나 장소가 없는 풍경 그림이다."""
-import datetime, math, random, sys
+import datetime, math, os, random, sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -28,5 +28,7 @@ shots = [today - datetime.timedelta(days=a) + datetime.timedelta(hours=h, minute
 for i, t in enumerate(shots):
     im = scene(i); e = im.getexif(); s = t.strftime('%Y:%m:%d %H:%M:%S')
     e[0x0132] = s; e.get_ifd(0x8769)[0x9003] = s; e.get_ifd(0x8769)[0x9004] = s
+    if i % 2: e.get_ifd(0x8769)[0x9011] = '+09:00' # 시간대를 적지 않는 카메라도 있다
     im.save(out / f'IMG_{t:%Y%m%d_%H%M%S}.jpg', quality=88, exif=e)
+    if i % 3 == 0: os.utime(out / f'IMG_{t:%Y%m%d_%H%M%S}.jpg', (t.timestamp(),) * 2) # 나머지는 옮겨 온 사진처럼 파일 시각이 다르다
 print(len(shots))

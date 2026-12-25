@@ -1,5 +1,5 @@
 """에뮬레이터에서 앱을 실제로 써 본다. CI(.github/workflows/test.yml)가 부른다. 사용: run.py 앱.apk 결과폴더"""
-import re, subprocess, sys, time
+import datetime, re, subprocess, sys, time
 from pathlib import Path
 
 PKG = 'com.mydiary.photolog'
@@ -55,17 +55,20 @@ def check(name):
 
 adb('root'); adb('wait-for-device'); time.sleep(3)
 sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0; settings put global hide_error_dialogs 1; settings put secure anr_show_background 0')
-sh('settings put global auto_time 0; settings put global auto_time_zone 0; setprop persist.sys.timezone Asia/Seoul; service call alarm 3 s16 Asia/Seoul'); time.sleep(1)
-md, y = sh('date +%m%d').strip(), sh('date +%Y').strip(); sh(f'date {md}1400{y}.00')
+KST = datetime.timezone(datetime.timedelta(hours=9))
+today = datetime.datetime.now(KST).replace(hour=14, minute=0, second=0, microsecond=0)
+y, md = f'{today:%Y}', f'{today:%m%d}'
+def clock(t): sh(f'cmd alarm set-time {int(t.timestamp() * 1000)}'); time.sleep(1)
+sh('settings put global auto_time 0; settings put global auto_time_zone 0; cmd alarm set-timezone Asia/Seoul'); time.sleep(2); clock(today); print(sh('date'))
 subprocess.run([sys.executable, 'android/e2e/photos.py', '/tmp/photos', f'{y}{md}'], check=True)
-sh('mkdir -p /sdcard/DCIM/Camera'); adb('push', '/tmp/photos/.', '/sdcard/DCIM/Camera/')
+sh('mkdir -p /sdcard/DCIM/Camera'); adb('push', '-a', '/tmp/photos/.', '/sdcard/DCIM/Camera/')
 sh('content call --uri content://media --method scan_volume --arg external_primary'); time.sleep(5)
 print(adb('install', '-r', apk)); sh('logcat -c')
 
 @check('처음에는 이유를 먼저 말하고 권한을 묻는다')
 def _():
     start(); wait('사진 접근 허용하기'); shot('01-first')
-    if PKG not in focus(): raise AssertionError('묻지도 않았는데 권한 창이 떴다')
+    if 'permissioncontroller' in focus(): raise AssertionError('묻지도 않았는데 권한 창이 떴다')
     tap('사진 접근 허용하기'); shot('02-ask'); tap(r'^Allow all$|^Allow$|^모두 허용$')
     if find(r'^Allow$'): tap(r'^Allow$')
 @check('오늘 찍은 사진이 저절로 담긴다')
@@ -109,8 +112,8 @@ def _():
     if 'photolog.RING' not in sh('dumpsys alarm'): raise AssertionError('예약 안 됨')
     ring = lambda: (sh(f'am broadcast -a {PKG}.RING -n {PKG}/.Evening'), time.sleep(4), sh('dumpsys notification --noredact').split('Archive')[0])[2]
     if '장을 찍었어요' in ring(): raise AssertionError('글을 썼는데 울렸다')
-    sh(f"date $(date -d @$(( $(date +%s) - 86400 )) +%m%d1400%Y.00)"); time.sleep(1) # 어제는 글이 없다
-    n = ring(); sh(f'date {md}1400{y}.00')
+    clock(today - datetime.timedelta(days=1)) # 어제는 글이 없다
+    n = ring(); clock(today)
     if '1장을 찍었어요' not in n: raise AssertionError('안 울렸다')
 @check('어두운 화면')
 def _():
@@ -120,7 +123,7 @@ def _():
     sh('settings put system font_scale 1.5'); time.sleep(1); sh(f'am force-stop {PKG}'); start(); wait('^달력$'); shot('19-big'); tap('^달력$'); time.sleep(1.5); shot('20-big-calendar'); sh('settings put system font_scale 1.0'); time.sleep(1)
 @check('앱이 닫혀 있어도 새 사진을 담는다')
 def _():
-    sh('input keyevent HOME'); time.sleep(1); sh(f'date {md}1530{y}.00')
+    sh('input keyevent HOME'); time.sleep(1); clock(today + datetime.timedelta(minutes=90))
     sh('cp /sdcard/DCIM/Camera/$(ls /sdcard/DCIM/Camera | head -1) /sdcard/DCIM/Camera/NEW.jpg; content call --uri content://media --method scan_volume --arg external_primary')
     sh(f'cmd jobscheduler run -f {PKG} 1'); time.sleep(8)
     n = sh(f'run-as {PKG} ls databases'); start(); wait('^달력$')
