@@ -1,6 +1,5 @@
 package com.mydiary.photolog;
 
-import android.app.Activity;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Bundle;
@@ -18,7 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** 하루를 시간순으로 이어 보여 준다. 왼쪽을 누르면 이전, 오른쪽은 다음. */
-public class PlayActivity extends Activity {
+public class PlayActivity extends Screen {
     private final List<Entry> reel = new ArrayList<Entry>();
     private final Handler handler = new Handler();
     private FrameLayout stage;
@@ -50,6 +49,13 @@ public class PlayActivity extends Activity {
             }
         });
         root.addView(touch);
+        TextView close = Ui.bold(this, "✕", 22, 0xFFFFFFFF); // 누르는 층 위에 있어야 눌린다
+        close.setGravity(Gravity.CENTER);
+        close.setContentDescription("닫기");
+        close.setOnClickListener(v -> finish());
+        FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(Ui.dp(this, 56), Ui.dp(this, 56), Gravity.TOP | Gravity.RIGHT);
+        corner.topMargin = Ui.dp(this, 14);
+        root.addView(close, corner);
         progress = new LinearLayout(this);
         progress.setPadding(Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10), 0);
         for (int i = 0; i < reel.size(); i++) {
@@ -117,6 +123,7 @@ public class PlayActivity extends Activity {
         show();
     }
 
+    @Override protected int background() { return 0xFF000000; }
     @Override protected void onResume() { super.onResume(); if (!reel.isEmpty()) show(); }
     @Override protected void onPause() { super.onPause(); handler.removeCallbacks(next); if (stage != null) stage.removeAllViews(); }
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); out.putInt("pos", pos); }

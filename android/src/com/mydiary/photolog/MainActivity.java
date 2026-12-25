@@ -1,6 +1,5 @@
 package com.mydiary.photolog;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.database.ContentObserver;
 import android.net.Uri;
@@ -22,10 +21,13 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-public class MainActivity extends Activity {
-    private final List<Object> rows = new ArrayList<Object>(); // String(날짜) 또는 Entry
+public class MainActivity extends Screen {
+    private final List<Object> rows = new ArrayList<Object>(); // String(날짜), Entry, 또는 몇 년 전 오늘(Memory)
+    private static class Memory { int years; List<Entry> day; }
     private final Handler handler = new Handler();
-    private TextView auto, todo, permit, hint;
+    private TextView auto, todo, permit, hint, past;
+    /** 달력에서 고른 날. 있으면 그날만 보여 준다. */
+    private String onlyDay;
     private boolean onlyTodo;
     private BaseAdapter adapter;
 
@@ -35,6 +37,7 @@ public class MainActivity extends Activity {
                 @Override public void run() {
                     Importer.run(MainActivity.this);
                     SyncJob.schedule(MainActivity.this);
+                    Widget.refresh(getApplicationContext());
                     runOnUiThread(new Runnable() { @Override public void run() { reload(); } });
                 }
             }.start();
@@ -49,6 +52,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        onlyDay = getIntent().getStringExtra("day");
         int p = Ui.dp(this, 20);
         FrameLayout frame = new FrameLayout(this);
         LinearLayout root = new LinearLayout(this);
@@ -58,39 +62,42 @@ public class MainActivity extends Activity {
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.VERTICAL);
         top.setPadding(p, p, p, Ui.dp(this, 8));
-        top.addView(Ui.bold(this, "찍으면 일기", 28, Ui.INK));
+        if (onlyDay != null) { top.setPadding(p, Ui.dp(this, 8), p, 0); top.addView(Ui.back(this)); }
+        else top.addView(Ui.bold(this, "찍으면 일기", 28, Ui.INK));
         LinearLayout bar = new LinearLayout(this);
         bar.setPadding(0, Ui.dp(this, 12), 0, 0);
         auto = Ui.pill(this, "");
         todo = Ui.pill(this, "글 안 쓴 것만");
-        bar.addView(auto);
-        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(-2, -2);
-        gap.leftMargin = Ui.dp(this, 8);
-        bar.addView(todo, gap);
-        TextView pc = Ui.pill(this, "드라이브 저장");
-        TextView albums = Ui.pill(this, "담을 앨범");
-        pc.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { startActivity(new Intent(MainActivity.this, CloudActivity.class)); }
+        bar.addView(look);
+        bar.addView(settings, lp());
+        TextView look = Ui.pill(this, "달력");
+        TextView settings = Ui.pill(this, "설정");
+        look.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { startActivity(new Intent(MainActivity.this, CalendarActivity.class)); }
         });
-        albums.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { startActivity(new Intent(MainActivity.this, AlbumsActivity.class)); }
+        settings.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { startActivity(new Intent(MainActivity.this, SettingsActivity.class)); }
         });
-        bar.addView(pc, gap);
-        bar.addView(albums, gap);
+        bar.addView(todo, lp());
+        bar.addView(auto, lp());
         android.widget.HorizontalScrollView slide = new android.widget.HorizontalScrollView(this);
         slide.setHorizontalScrollBarEnabled(false);
         slide.addView(bar);
-        top.addView(slide);
+        if (onlyDay == null) top.addView(slide);
         hint = Ui.text(this, "", 14, Ui.SUB);
         hint.setPadding(0, Ui.dp(this, 10), 0, 0);
         top.addView(hint);
         permit = Ui.pill(this, "사진 접근 ‘모두 허용’ 하기");
         permit.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+                if (!Importer.prefs(MainActivity.this).getBoolean("asked", false)) ask();
+                else startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
             }
         });
-        top.addView(permit);
+        top.addView(permit, new LinearLayout.LayoutParams(-2, -2));
+        past = Ui.pill(this, "지난 사진 가져오기");
+        past.setOnClickListener(v -> SettingsActivity.past(this));
+        top.addView(past, new LinearLayout.LayoutParams(-2, -2));
         root.addView(top);
         auto.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { toggle(); }
@@ -124,12 +131,18 @@ public class MainActivity extends Activity {
         });
         FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         at.bottomMargin = p;
-        frame.addView(shoot, at);
+        if (onlyDay == null) frame.addView(shoot, at);
         setContentView(frame);
-        ask();
+    }
+
+    private LinearLayout.LayoutParams lp() {
+        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(-2, -2);
+        gap.leftMargin = Ui.dp(this, 8);
+        return gap;
     }
 
     private void ask() {
+        Importer.prefs(this).edit().putBoolean("asked", true).apply();
         List<String> need = new ArrayList<String>();
         if (Build.VERSION.SDK_INT >= 33) {
             need.add("android.permission.READ_MEDIA_IMAGES");
@@ -146,15 +159,17 @@ public class MainActivity extends Activity {
         getContentResolver().registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, observer);
         getContentResolver().registerContentObserver(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, observer);
         SyncJob.onChange = new Runnable() { @Override public void run() { reload(); } };
+        Importer.onBatch = () -> runOnUiThread(this::reload);
         refresh();
     }
     @Override protected void onPause() {
         super.onPause();
         SyncJob.onChange = null;
+        Importer.onBatch = null;
         getContentResolver().unregisterContentObserver(observer);
     }
 
-    private void refresh() {
+    void refresh() {
         if (Importer.isOn(this) && Importer.allowed(this)) ImportJob.schedule(this);
         reload();
         importNow.run();
@@ -179,18 +194,33 @@ public class MainActivity extends Activity {
 
     private void reload() {
         boolean ok = Importer.allowed(this);
-        permit.setVisibility(ok ? View.GONE : View.VISIBLE);
+        boolean asked = Importer.prefs(this).getBoolean("asked", false);
+        permit.setVisibility(ok || onlyDay != null ? View.GONE : View.VISIBLE);
+        permit.setText(asked ? "설정에서 ‘모두 허용’ 하기" : "사진 접근 허용하기");
+        Ui.select(permit, true);
         auto.setText(Importer.isOn(this) ? "● 자동 기록 중" : "○ 자동 기록 꺼짐");
         auto.setTextColor(Importer.isOn(this) ? Ui.ACCENT : Ui.SUB);
         Ui.select(todo, onlyTodo);
         rows.clear();
         String day = "";
-        for (Entry e : Store.get(this).query(onlyTodo ? "text=''" : null, "taken DESC")) {
+        List<Entry> all = Store.get(this).query(onlyTodo ? "text=''" : null, onlyDay == null ? "taken DESC" : "taken");
+        if (onlyDay == null && !onlyTodo) for (java.util.Map.Entry<Integer, List<Entry>> old : Look.memories(Look.byDay(all), java.time.LocalDate.now()).entrySet()) {
+            Memory m = new Memory();
+            m.years = old.getKey();
+            m.day = old.getValue();
+            rows.add(m);
+            break; // 가장 가까운 해 하나만
+        }
+        for (Entry e : all) {
+            if (onlyDay != null && !e.day().equals(onlyDay)) continue;
             if (!e.day().equals(day)) { day = e.day(); rows.add(day); }
             rows.add(e);
         }
-        hint.setText(!ok ? "사진 접근을 허용해야 자동으로 담을 수 있어요."
-                : !rows.isEmpty() ? "" : onlyTodo ? "모든 순간에 글을 남겼어요." : "아직 기록이 없어요.\n사진을 찍으면 여기에 자동으로 쌓여요.");
+        past.setVisibility(ok && rows.isEmpty() && !onlyTodo && onlyDay == null ? View.VISIBLE : View.GONE);
+        Ui.select(past, true);
+        hint.setText(!ok ? asked ? "사진을 모두 볼 수 있어야 찍은 사진이 저절로 담겨요. ‘일부 사진’만 허용하면 새 사진을 찾지 못해요."
+                : "사진을 찍기만 하면 시간과 장소가 적힌 일기가 돼요. 쓰고 싶은 날에만 한 줄을 더하세요.\n\n찍은 사진을 저절로 담으려면 사진 접근이 필요해요. 사진과 글은 이 폰에만 있고, 직접 연결했을 때만 내 구글 드라이브에 저장돼요."
+                : !rows.isEmpty() ? "" : onlyTodo ? "모든 순간에 글을 남겼어요." : "사진을 찍으면 여기에 저절로 쌓여요. 예전에 찍은 사진도 담을 수 있어요.");
         hint.setVisibility(hint.length() > 0 ? View.VISIBLE : View.GONE);
         adapter.notifyDataSetChanged();
     }
@@ -203,6 +233,32 @@ public class MainActivity extends Activity {
         @Override public View getView(int i, View old, ViewGroup parent) {
             final MainActivity c = MainActivity.this;
             LinearLayout box = new LinearLayout(c);
+            if (rows.get(i) instanceof Memory) {
+                final Memory m = (Memory) rows.get(i);
+                final Entry best = Look.cover(m.day);
+                box.setGravity(Gravity.CENTER_VERTICAL);
+                box.setBackground(Ui.round(c, Ui.SOFT, 20));
+                box.setPadding(Ui.dp(c, 12), Ui.dp(c, 12), Ui.dp(c, 16), Ui.dp(c, 12));
+                ImageView img = new ImageView(c);
+                img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                Ui.clip(img, 14);
+                Ui.load(img, best, 300);
+                box.addView(img, new LinearLayout.LayoutParams(Ui.dp(c, 72), Ui.dp(c, 72)));
+                LinearLayout say = new LinearLayout(c);
+                say.setOrientation(LinearLayout.VERTICAL);
+                say.setPadding(Ui.dp(c, 14), 0, 0, 0);
+                say.addView(Ui.bold(c, m.years + "년 전 오늘", 18, Ui.INK));
+                TextView line = Ui.text(c, best.text.isEmpty() ? "사진 " + m.day.size() + "장" : best.text, 15, Ui.SUB);
+                line.setMaxLines(2);
+                line.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                say.addView(line);
+                box.addView(say, new LinearLayout.LayoutParams(0, -2, 1));
+                box.setOnClickListener(v -> startActivity(new Intent(c, MainActivity.class).putExtra("day", best.day())));
+                LinearLayout out = new LinearLayout(c);
+                out.setPadding(0, Ui.dp(c, 12), 0, 0);
+                out.addView(box, new LinearLayout.LayoutParams(-1, -2));
+                return out;
+            }
             if (rows.get(i) instanceof String) {
                 final String day = (String) rows.get(i);
                 box.setGravity(Gravity.CENTER_VERTICAL);

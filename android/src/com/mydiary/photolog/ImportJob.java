@@ -32,6 +32,7 @@ public class ImportJob extends JobService {
                 try { Thread.sleep(2000); } catch (InterruptedException ignored) { }
                 Importer.run(ImportJob.this);
                 SyncJob.schedule(ImportJob.this);
+                Widget.refresh(ImportJob.this);
                 jobFinished(params, false);
                 schedule(ImportJob.this);
             }

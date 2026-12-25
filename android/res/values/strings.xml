@@ -1,1 +1,5 @@
-<resources><string name="app">찍으면 일기</string></resources>
+<resources>
+  <string name="app">찍으면 일기</string>
+  <string name="widget_name">오늘의 사진</string>
+  <string name="widget_about">오늘 찍은 사진이나 몇 년 전 오늘을 홈 화면에서 봐요</string>
+</resources>

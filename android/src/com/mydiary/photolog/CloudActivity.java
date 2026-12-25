@@ -1,6 +1,5 @@
 package com.mydiary.photolog;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -16,7 +15,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /** 구글 드라이브 연결 화면. */
-public class CloudActivity extends Activity {
+public class CloudActivity extends Screen {
     private TextView status, go, off;
 
     @Override protected void onCreate(Bundle state) {
@@ -25,10 +24,7 @@ public class CloudActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(p, Ui.dp(this, 12), p, p);
-        TextView back = Ui.bold(this, "‹  돌아가기", 16, Ui.INK);
-        back.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 20));
-        back.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { finish(); } });
-        box.addView(back);
+        box.addView(Ui.back(this));
         box.addView(Ui.bold(this, "내 구글 드라이브", 28, Ui.INK));
         status = Ui.text(this, "", 15, Ui.SUB);
         status.setLineSpacing(0, 1.3f);
