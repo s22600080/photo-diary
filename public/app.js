@@ -1,7 +1,7 @@
 import qrcode from './qrcode.js';
 import { makeBackup, monthOf } from './backup.js';
 import { Diary, Drive } from './drive.js';
-import { byDay, cover, keyOf, memory, run } from './look.js';
+import { byDay, cover, keyOf, match, memory, run } from './look.js';
 import { CLIENT_ID } from './config.js';
 
 const $ = id => document.getElementById(id);
@@ -10,7 +10,7 @@ const MOODS = ['😊 좋음', '😐 보통', '😔 별로'];
 const THUMB = 1, VIDEO = 4, STEP = 120;
 const LOST = '인터넷 연결을 확인해 주세요.';
 
-let diary = null, onlyTodo = false, onlyDay = '', limit = STEP, stale = false, busy = false, saving = false, timer;
+let diary = null, onlyTodo = false, onlyDay = '', query = '', onlyMood = '', limit = STEP, stale = false, busy = false, saving = false, timer;
 
 const say = s => { $('msg').textContent = s; };
 const day = t => new Date(t).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
@@ -164,7 +164,7 @@ function render(force) {
   if (!force && document.activeElement?.closest?.('.card')) { stale = true; return; }
   stale = false;
   recall();
-  const all = list().filter(e => (!onlyTodo || !e.text) && (!onlyDay || keyOf(e.taken) === onlyDay)).sort((a, b) => b.taken - a.taken || (a.id < b.id ? 1 : -1));
+  const all = list().filter(e => (!onlyTodo || !e.text) && (!onlyDay || keyOf(e.taken) === onlyDay) && match(e, query, onlyMood)).sort((a, b) => b.taken - a.taken || (a.id < b.id ? 1 : -1));
   const out = document.createDocumentFragment();
   let now = '', grid;
   for (const e of all.slice(0, limit)) {
@@ -176,7 +176,7 @@ function render(force) {
     }
     grid.append(card(e));
   }
-  if (!all.length) out.append(el('p', '', onlyTodo ? '모든 순간에 글을 남겼어요.' : '아직 기록이 없어요. 폰의 ‘찍으면 일기’ 앱에서 같은 구글 계정으로 드라이브 저장을 켜고 사진을 찍어 보세요.'));
+  if (!all.length) out.append(el('p', '', (query || onlyMood) && diary.entries.size ? '찾는 기록이 없어요.' : onlyTodo ? '모든 순간에 글을 남겼어요.' : '아직 기록이 없어요. 폰의 ‘찍으면 일기’ 앱에서 같은 구글 계정으로 드라이브 저장을 켜고 사진을 찍어 보세요.'));
   $('list').replaceChildren(out);
   $('more').hidden = all.length <= limit;
 }
@@ -184,7 +184,7 @@ function render(force) {
 let month = keyOf(Date.now()).slice(0, 7);
 function showDay(key) { onlyDay = key; limit = STEP; $('alldays').hidden = !key; $('cal').close(); render(true); scrollTo(0, 0); }
 function recall() {
-  const m = onlyDay || onlyTodo ? null : memory(byDay(list()), keyOf(Date.now())), b = $('memory');
+  const m = onlyDay || onlyTodo || query || onlyMood ? null : memory(byDay(list()), keyOf(Date.now())), b = $('memory');
   b.hidden = !m;
   if (!m) return;
   const e = cover(m.entries), img = el('img'), say = el('span');
@@ -220,6 +220,15 @@ $('alldays').onclick = () => showDay('');
 document.addEventListener('focusout', () => setTimeout(() => { if (stale) render(); }, 200));
 $('more').onclick = () => { limit += STEP; render(true); };
 $('todo').onclick = () => { onlyTodo = !onlyTodo; $('todo').setAttribute('aria-pressed', onlyTodo); render(true); };
+
+/* 검색 */
+const find = () => { limit = STEP; render(true); };
+$('q').oninput = () => { query = $('q').value.trim(); find(); };
+for (const m of MOODS) {
+  const b = el('button', 'pill', m); b.type = 'button'; b.setAttribute('aria-pressed', false);
+  b.onclick = () => { onlyMood = onlyMood === m ? '' : m; for (const n of $('qmood').children) n.setAttribute('aria-pressed', n.textContent === onlyMood); find(); };
+  $('qmood').append(b);
+}
 
 /* 하루 보기 */
 let reel = [], pos = 0, auto = true, tick;
