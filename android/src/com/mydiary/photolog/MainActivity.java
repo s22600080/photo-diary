@@ -68,8 +68,6 @@ public class MainActivity extends Screen {
         bar.setPadding(0, Ui.dp(this, 12), 0, 0);
         auto = Ui.pill(this, "");
         todo = Ui.pill(this, "글 안 쓴 것만");
-        bar.addView(look);
-        bar.addView(settings, lp());
         TextView look = Ui.pill(this, "달력");
         TextView settings = Ui.pill(this, "설정");
         look.setOnClickListener(new View.OnClickListener() {
@@ -78,6 +76,8 @@ public class MainActivity extends Screen {
         settings.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { startActivity(new Intent(MainActivity.this, SettingsActivity.class)); }
         });
+        bar.addView(look);
+        bar.addView(settings, lp());
         bar.addView(todo, lp());
         bar.addView(auto, lp());
         android.widget.HorizontalScrollView slide = new android.widget.HorizontalScrollView(this);
