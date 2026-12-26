@@ -20,6 +20,8 @@ const C = open('3'); await C.pull(); ok(C.entries.get(id('b')).text === '둘째 
 const p = A.save.bind(A); A.edit(id('a'), 'text', '1'); const s = p(); A.edit(id('a'), 'text', '2'); await s; ok(A.pending.size === 0 && (await C.pull(), C.entries.get(id('a')).text) === '2', '저장하는 사이에 쓴 글도 저장된다');
 d.fail.push({ when: /PATCH .upload/, as: [500, 'x'] }); A.edit(id('a'), 'text', '3'); await assert.rejects(A.save()); ok(A.pending.size === 1, '저장에 실패하면 남겨 둔다'); await A.save();
 d.fail.push({ when: /POST .upload/, as: [500, 'x'] }); await assert.rejects(C.remove(id('b'))); ok(C.entries.has(id('b')) && C.pending.size === 0, '지우기에 실패하면 기록이 그대로 있다');
+const R = open('5'); await R.pull(); const before = [{ id: id('b'), text: '새로고침 전에 쓴 글', text_at: Date.now() + 5, place: '옛 장소', place_at: 1 }, { id: '엉뚱', text: 'x', text_at: 9 }];
+ok(R.resume(before) === 2 && R.pending.size === 1, '새로고침 전에 못 보낸 글을 이어서 보낸다'); await R.save(); await C.pull(); ok(C.entries.get(id('b')).text === '새로고침 전에 쓴 글', '이어서 보낸 글이 드라이브에 남는다'); ok(R.resume([{ id: id('b'), text: '더 옛글', text_at: 2 }]) === 0, '더 나중에 고친 글은 옛글로 덮지 않는다');
 await B.remove(id('a')); ok(live(f => f.appProperties.entry === id('a')).length === 0 && !B.entries.has(id('a')), '지우면 사진도 드라이브에서 사라진다');
 await A.pull(); await A.save(); await A2.pull(); await A2.save();
 ok(!A.entries.has(id('a')) && !logs().filter(f => f.appProperties.device !== id('f')).some(f => f.data.includes('웹 글') || f.data.includes('"집"')), '지운 글은 다른 브라우저의 글 파일에서도 없어진다');
