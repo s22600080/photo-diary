@@ -92,7 +92,7 @@ public class MainActivity extends Screen {
         find.setVisibility(View.GONE);
         find.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         find.setOnEditorActionListener((v, act, key) -> { // 찾기 글쇠를 누르면 글자판을 치워 찾은 기록을 넓게 보인다
-            getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(v.getWindowToken(), 0);
+            hideKeys();
             return true;
         });
         find.addTextChangedListener(new android.text.TextWatcher() {
@@ -153,6 +153,11 @@ public class MainActivity extends Screen {
         list.setPadding(p, 0, p, Ui.dp(this, 110));
         list.setClipToPadding(false);
         list.setVerticalScrollBarEnabled(false);
+        // 찾은 기록을 넘겨 보기 시작하면 글자판을 치운다
+        list.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
+            @Override public void onScrollStateChanged(android.widget.AbsListView v, int state) { if (state == SCROLL_STATE_TOUCH_SCROLL && find.getVisibility() == View.VISIBLE) hideKeys(); }
+            @Override public void onScroll(android.widget.AbsListView v, int first, int seen, int total) { }
+        });
         adapter = new Rows();
         list.setAdapter(adapter);
         root.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -175,6 +180,11 @@ public class MainActivity extends Screen {
         at.bottomMargin = p;
         if (onlyDay == null) frame.addView(shoot, at);
         setContentView(frame);
+    }
+
+    private void hideKeys() {
+        getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(find.getWindowToken(), 0);
+        if (Build.VERSION.SDK_INT >= 30 && find.getWindowInsetsController() != null) find.getWindowInsetsController().hide(android.view.WindowInsets.Type.ime());
     }
 
     private LinearLayout.LayoutParams lp() {
