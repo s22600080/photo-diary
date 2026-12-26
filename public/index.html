@@ -11,9 +11,9 @@
   <p id="lead">사진을 찍으면 그날의 일기가 됩니다. 사진과 글은 내 구글 드라이브에만 저장돼요.</p>
   <figure id="demo" aria-label="보기 일기">
     <svg viewBox="0 0 320 200" role="img" aria-label="해 질 무렵 바다 그림"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6fa8"/><stop offset=".6" stop-color="#f2a57b"/><stop offset="1" stop-color="#ffd9a0"/></linearGradient></defs><rect width="320" height="200" fill="url(#sky)"/><circle cx="212" cy="118" r="20" fill="#fff1c9"/><rect y="122" width="320" height="78" fill="#3d5c86"/><path d="M186 134h52M194 146h36M202 158h20" stroke="#ffe2b0" stroke-width="4" stroke-linecap="round"/><path d="M0 182q80-22 160-8t160-6v32H0z" fill="#d9b98c"/></svg>
-    <figcaption><b>오후 6:12</b><span>강릉 안목해변</span><p>바람이 셌는데 다들 집에 가기 싫어했다.</p></figcaption>
+    <i>보기</i><figcaption><b>오후 6:12</b><span>강릉 안목해변</span><p>바람이 셌는데 다들 집에 가기 싫어했다.</p></figcaption>
   </figure>
-  <p class="small demo">사진만 찍으면 시간과 장소가 적혀요. 글은 쓰고 싶을 때만 써요. (보기 그림)</p>
+  <p class="small demo">사진만 찍으면 시간과 장소가 적혀요. 글은 쓰고 싶을 때만 써요.</p>
   <button class="go" id="enter">구글로 들어가기</button>
   <p id="err" role="alert"></p>
   <button class="pill getapp">안드로이드 앱 받기</button>
@@ -29,6 +29,7 @@
     <button class="pill" id="meopen">내 계정</button>
     <button class="pill" id="logout">나가기</button>
   </header>
+  <p class="small tip">사진은 폰의 ‘찍으면 일기’ 앱에서 찍어요. 여기서는 보고, 찾고, 글을 써요.</p>
   <div id="find" role="search">
     <input type="search" id="q" placeholder="장소나 글 검색" aria-label="장소나 글 검색" autocomplete="off">
     <div id="qmood" class="moods" role="group" aria-label="기분으로 거르기"></div>

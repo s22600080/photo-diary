@@ -90,6 +90,11 @@ public class MainActivity extends Screen {
         find.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), 0);
         find.setBackground(Ui.round(this, Ui.SOFT, 100));
         find.setVisibility(View.GONE);
+        find.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        find.setOnEditorActionListener((v, act, key) -> { // 찾기 글쇠를 누르면 글자판을 치워 찾은 기록을 넓게 보인다
+            getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(v.getWindowToken(), 0);
+            return true;
+        });
         find.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
