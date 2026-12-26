@@ -100,7 +100,15 @@ export class Diary {
     const old = this.entries.get(e.id), now = merge(old ?? blank(e), e);
     if (now.deleted) { this.#gone.add(e.id); return this.entries.delete(e.id); }
     if (old && JSON.stringify(old) === JSON.stringify(now)) return false;
+    this.#both(e, now);
     this.entries.set(e.id, now); return true;
+  }
+  /** 내가 아직 못 보낸 글을 다른 기기의 더 나중 글이 덮으려 하면, 서로 못 보고 쓴 것이라 둘 다 이어 붙여 남긴다. */
+  #both(e, now) {
+    const mine = this.pending.get(e.id), a = String(e.text ?? ''), b = mine?.text;
+    if (!b || !a || a === b || !(e.text_at >= mine.text_at) || now.text !== a) return;
+    now.text = a.includes(b) ? a : b.includes(a) ? b : `${a}\n${b}`; now.text_at = e.text_at + 1;
+    this.pending.set(e.id, { ...mine, text: now.text, text_at: now.text_at });
   }
   media(e) { const f = this.files.get(e.id) ?? {}; return Object.keys(KINDS).reduce((n, k) => n | (f[k] ? KINDS[k] : 0), 0); }
 
@@ -137,6 +145,7 @@ export class Diary {
   /** 같은 브라우저의 다른 창과 겹치지 않게 차례로 쓰고, 쓰기 직전에 내 파일을 다시 읽어 합친다. */
   save() {
     const work = async () => {
+      this.changed = await this.pull() || this.changed; // 내가 끊겨 있던 사이에 다른 기기에서 쓴 글을 먼저 본다
       while (this.pending.size) {
         const y = year([...this.pending.values()][0]), part = [...this.pending].filter(([, e]) => year(e) === y);
         const old = await this.drive.list(`trashed=false and ${has('device', this.device)} and ${has('year', y)}`), all = new Map();
