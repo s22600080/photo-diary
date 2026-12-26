@@ -88,6 +88,12 @@ def _():
     back()
     if find('저장하고 돌아가기'): back()
     wait('walk_by_the_sea'); shot('08-written')
+@check('폰에서도 글로 찾을 수 있다')
+def _():
+    tap('^찾기$'); time.sleep(1); sh('input text sea'); time.sleep(1.5); wait('walk_by_the_sea'); shot('08b-search')
+    if find('2년 전 오늘'): raise AssertionError('찾는 말과 상관없는 기록이 보인다')
+    sh('input text zzz'); time.sleep(1); wait('찾는 기록이 없어요')
+    tap('^찾기$'); time.sleep(1); wait('2년 전 오늘')
 @check('달력에 그날 사진이 보이고 누르면 열린다')
 def _():
     tap('^달력$'); wait('이어서 기록'); time.sleep(2); shot('09-calendar')

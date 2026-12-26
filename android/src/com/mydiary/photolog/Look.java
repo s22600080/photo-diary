@@ -38,6 +38,13 @@ class Look {
         return out;
     }
 
+    /** 찾는 낱말이 장소나 글, 기분에 모두 들어 있는가 */
+    static boolean match(Entry e, String query) {
+        String hay = java.util.stream.Stream.of(e.place, e.text, e.mood).filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.joining("\n")).toLowerCase(java.util.Locale.KOREA);
+        for (String word : query.toLowerCase(java.util.Locale.KOREA).split("\\s+")) if (!hay.contains(word)) return false;
+        return true;
+    }
+
     /** 그날을 대표할 사진: 글을 쓴 것, 기분을 고른 것, 사진, 나중 것 순서 */
     static Entry cover(List<Entry> day) {
         Entry best = null;
