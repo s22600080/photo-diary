@@ -136,7 +136,7 @@ $('yes').onclick = () => $('ask').close('yes');
 $('no').onclick = () => $('ask').close('');
 
 async function remove(e) {
-  if (!await ask('이 기록을 지울까요? 되돌릴 수 없어요. 드라이브에 올린 사진은 드라이브 휴지통으로 가고, 폰 갤러리의 원본은 그대로 남아요.', '지우기')) return;
+  if (!await ask('이 기록을 지울까요? 일기에서 사라지고 글은 되살릴 수 없어요. 드라이브에 올린 사진은 드라이브 휴지통에 30일 동안 있고, 폰 갤러리의 원본은 그대로 남아요.', '지우기')) return;
   try { say('지우는 중…'); await diary.remove(e.id); hold(); if (onlyDay && !list().some(x => keyOf(x.taken) === onlyDay)) leaveDay(); else render(true); say('지웠어요'); }
   catch (x) { failed(x, '지우지 못했어요. '); }
 }
@@ -188,7 +188,7 @@ function render(force) {
     }
     grid.append(card(e));
   }
-  if (!all.length) out.append(el('p', '', (query || onlyMood) && diary.entries.size ? '찾는 기록이 없어요.' : onlyDay ? '이 날에는 기록이 없어요.' : onlyTodo ? '모든 순간에 글을 남겼어요.' : '아직 기록이 없어요. 폰의 ‘찍으면 일기’ 앱에서 같은 구글 계정으로 드라이브 저장을 켜고 사진을 찍어 보세요.'));
+  if (!all.length) out.append(el('p', '', (query || onlyMood) && diary.entries.size ? onlyTodo || (query && onlyMood) ? '찾는 기록이 없어요. 켜 둔 조건을 하나 꺼 보세요.' : '찾는 기록이 없어요.' : onlyDay ? '이 날에는 기록이 없어요.' : onlyTodo ? '모든 순간에 글을 남겼어요.' : '아직 기록이 없어요. 폰의 ‘찍으면 일기’ 앱에서 같은 구글 계정으로 드라이브 저장을 켜고 사진을 찍어 보세요.'));
   $('list').replaceChildren(out);
   $('more').hidden = all.length <= limit;
 }

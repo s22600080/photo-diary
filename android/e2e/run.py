@@ -88,6 +88,14 @@ def _():
     back()
     if find('저장하고 돌아가기'): back()
     wait('walk_by_the_sea'); shot('08-written')
+@check('폰에서도 글로 찾을 수 있다')
+def _():
+    tap('^찾기$'); time.sleep(1); sh('input text sea'); time.sleep(1.5); shot('08b-search'); sh('input keyevent ENTER'); time.sleep(1.5); shot('08c-found')
+    if not find('walk_by_the_sea'): sh('input swipe 540 1200 540 800 400'); time.sleep(1.5); sh('input swipe 540 1700 540 1100 400'); time.sleep(1); shot('08d-scrolled')
+    if not find('walk_by_the_sea'): raise AssertionError('찾은 글이 안 보인다. 화면: ' + ' | '.join((n.get('text') or n.get('content-desc') or '') + str(xy) for n, xy, _ in nodes(ui()) if n.get('text') or n.get('content-desc'))[:900])
+    if find('2년 전 오늘'): raise AssertionError('찾는 말과 상관없는 기록이 보인다')
+    n = wait('^sea$'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1); sh('input text zzz'); time.sleep(1); wait('찾는 기록이 없어요')
+    tap('^찾기$'); time.sleep(1); wait('2년 전 오늘')
 @check('달력에 그날 사진이 보이고 누르면 열린다')
 def _():
     tap('^달력$'); wait('이어서 기록'); time.sleep(2); shot('09-calendar')

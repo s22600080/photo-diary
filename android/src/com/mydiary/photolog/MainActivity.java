@@ -29,6 +29,9 @@ public class MainActivity extends Screen {
     /** 달력에서 고른 날. 있으면 그날만 보여 준다. */
     private String onlyDay;
     private boolean onlyTodo;
+    /** 찾는 말. 비어 있으면 모두 보여 준다. */
+    private String query = "";
+    private android.widget.EditText find;
     private BaseAdapter adapter;
 
     private final Runnable importNow = new Runnable() {
@@ -76,14 +79,49 @@ public class MainActivity extends Screen {
         settings.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { startActivity(new Intent(MainActivity.this, SettingsActivity.class)); }
         });
+        TextView search = Ui.pill(this, "찾기");
+        find = new android.widget.EditText(this);
+        find.setHint("장소나 글에서 찾기");
+        find.setSingleLine();
+        find.setTextSize(16);
+        find.setTextColor(Ui.INK);
+        find.setHintTextColor(Ui.SUB);
+        find.setMinHeight(Ui.dp(this, 48));
+        find.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), 0);
+        find.setBackground(Ui.round(this, Ui.SOFT, 100));
+        find.setVisibility(View.GONE);
+        find.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        find.setOnEditorActionListener((v, act, key) -> { // 찾기 글쇠를 누르면 글자판을 치워 찾은 기록을 넓게 보인다
+            hideKeys();
+            return true;
+        });
+        find.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void afterTextChanged(android.text.Editable s) { query = s.toString().trim(); reload(); }
+        });
+        search.setOnClickListener(v -> {
+            boolean open = find.getVisibility() != View.VISIBLE;
+            find.setVisibility(open ? View.VISIBLE : View.GONE);
+            Ui.select(search, open);
+            android.view.inputmethod.InputMethodManager keys = getSystemService(android.view.inputmethod.InputMethodManager.class);
+            if (open) { find.requestFocus(); keys.showSoftInput(find, 0); }
+            else { keys.hideSoftInputFromWindow(find.getWindowToken(), 0); find.setText(""); }
+        });
         bar.addView(look);
+        bar.addView(search, lp());
         bar.addView(settings, lp());
         bar.addView(todo, lp());
         bar.addView(auto, lp());
         android.widget.HorizontalScrollView slide = new android.widget.HorizontalScrollView(this);
         slide.setHorizontalScrollBarEnabled(false);
         slide.addView(bar);
-        if (onlyDay == null) top.addView(slide);
+        if (onlyDay == null) {
+            top.addView(slide);
+            LinearLayout.LayoutParams wide = new LinearLayout.LayoutParams(-1, -2);
+            wide.topMargin = Ui.dp(this, 10);
+            top.addView(find, wide);
+        }
         hint = Ui.text(this, "", 15, Ui.SUB);
         hint.setLineSpacing(0, 1.25f);
         hint.setPadding(0, Ui.dp(this, 10), 0, 0);
@@ -115,6 +153,11 @@ public class MainActivity extends Screen {
         list.setPadding(p, 0, p, Ui.dp(this, 110));
         list.setClipToPadding(false);
         list.setVerticalScrollBarEnabled(false);
+        // 찾은 기록을 넘겨 보기 시작하면 글자판을 치운다
+        list.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
+            @Override public void onScrollStateChanged(android.widget.AbsListView v, int state) { if (state == SCROLL_STATE_TOUCH_SCROLL && find.getVisibility() == View.VISIBLE) hideKeys(); }
+            @Override public void onScroll(android.widget.AbsListView v, int first, int seen, int total) { }
+        });
         adapter = new Rows();
         list.setAdapter(adapter);
         root.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -137,6 +180,11 @@ public class MainActivity extends Screen {
         at.bottomMargin = p;
         if (onlyDay == null) frame.addView(shoot, at);
         setContentView(frame);
+    }
+
+    private void hideKeys() {
+        getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(find.getWindowToken(), 0);
+        if (Build.VERSION.SDK_INT >= 30 && find.getWindowInsetsController() != null) find.getWindowInsetsController().hide(android.view.WindowInsets.Type.ime());
     }
 
     private LinearLayout.LayoutParams lp() {
@@ -208,7 +256,8 @@ public class MainActivity extends Screen {
         rows.clear();
         String day = "";
         List<Entry> all = Store.get(this).query(onlyTodo ? "text=''" : null, onlyDay == null ? "taken DESC" : "taken");
-        if (onlyDay == null && !onlyTodo) for (java.util.Map.Entry<Integer, List<Entry>> old : Look.memories(Look.byDay(all), java.time.LocalDate.now()).entrySet()) {
+        if (!query.isEmpty()) all.removeIf(e -> !Look.match(e, query));
+        if (onlyDay == null && !onlyTodo && query.isEmpty()) for (java.util.Map.Entry<Integer, List<Entry>> old : Look.memories(Look.byDay(all), java.time.LocalDate.now()).entrySet()) {
             Memory m = new Memory();
             m.years = old.getKey();
             m.day = old.getValue();
@@ -220,11 +269,11 @@ public class MainActivity extends Screen {
             if (!e.day().equals(day)) { day = e.day(); rows.add(day); }
             rows.add(e);
         }
-        past.setVisibility(ok && rows.isEmpty() && !onlyTodo && onlyDay == null ? View.VISIBLE : View.GONE);
+        past.setVisibility(ok && rows.isEmpty() && !onlyTodo && query.isEmpty() && onlyDay == null ? View.VISIBLE : View.GONE);
         Ui.select(past, true);
         hint.setText(!ok ? asked ? "사진을 모두 볼 수 있어야 찍은 사진이 저절로 담겨요. ‘일부 사진’만 허용하면 새 사진을 찾지 못해요."
                 : "사진을 찍기만 하면 시간과 장소가 적힌 일기가 돼요. 쓰고 싶은 날에만 한 줄을 더하세요.\n\n찍은 사진을 저절로 담으려면 사진 접근이 필요해요. 사진과 글은 이 폰에만 있고, 직접 연결했을 때만 내 구글 드라이브에 저장돼요."
-                : !rows.isEmpty() ? "" : onlyTodo ? "모든 순간에 글을 남겼어요." : "사진을 찍으면 여기에 저절로 쌓여요. 예전에 찍은 사진도 담을 수 있어요.");
+                : !rows.isEmpty() ? "" : !query.isEmpty() ? "찾는 기록이 없어요." : onlyTodo ? "모든 순간에 글을 남겼어요." : "사진을 찍으면 여기에 저절로 쌓여요. 예전에 찍은 사진도 담을 수 있어요.");
         hint.setVisibility(hint.length() > 0 ? View.VISIBLE : View.GONE);
         adapter.notifyDataSetChanged();
     }
