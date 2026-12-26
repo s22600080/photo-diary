@@ -111,6 +111,19 @@ export class Diary {
     this.entries.set(id, now);
     this.pending.set(id, { ...blank(e), ...this.pending.get(id), [field]: value, [field + '_at']: now[field + '_at'] });
   }
+  /** 새로고침 전에 못 보낸 글을 다시 올릴 줄에 세운다. 그사이 다른 곳에서 더 나중에 고친 칸은 건드리지 않는다. */
+  resume(list) {
+    let n = 0;
+    for (const p of list) {
+      const e = ID.test(p?.id) && this.entries.get(p.id); if (!e) continue;
+      for (const f of FIELDS) if (Number.isSafeInteger(p[f + '_at']) && p[f + '_at'] > (e[f + '_at'] ?? 0)) {
+        const now = { ...this.entries.get(p.id), [f]: String(p[f] ?? ''), [f + '_at']: p[f + '_at'] };
+        this.entries.set(p.id, now);
+        this.pending.set(p.id, { ...blank(e), ...this.pending.get(p.id), [f]: now[f], [f + '_at']: now[f + '_at'] }); n++;
+      }
+    }
+    return n;
+  }
   async remove(id) {
     const e = this.entries.get(id); if (!e) return;
     const kept = this.pending.get(id);

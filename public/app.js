@@ -12,7 +12,9 @@ const LOST = '인터넷 연결을 확인해 주세요.';
 
 let diary = null, onlyTodo = false, onlyDay = '', query = '', onlyMood = '', limit = STEP, stale = false, busy = false, saving = false, timer;
 
-const say = s => { $('msg').textContent = s; };
+let hush;
+/** 화면 아래에 뜨는 한 줄. 끝난 일을 알리는 말은 잠시 뒤 사라지고, 문제를 알리는 말은 남는다. */
+const say = s => { $('msg').textContent = s; clearTimeout(hush); if (/^(저장했어요|지웠어요)$/.test(s)) hush = setTimeout(() => { $('msg').textContent = ''; }, 3000); };
 const day = t => new Date(t).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
 const time = t => new Date(t).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
 const list = () => [...diary.entries.values()].map(e => ({ place: '', text: '', mood: '', ...e, media: diary.media(e) }));
@@ -75,6 +77,7 @@ async function pull() {
     if ($('app').hidden) $('err').textContent = '불러오는 중이에요…';
     stale = await diary.pull() || stale;
     const first = $('app').hidden;
+    if (first) restore();
     $('login').hidden = true; $('app').hidden = false; $('err').textContent = '';
     if ($('msg').textContent.includes(LOST) && !diary.pending.size) say('');
     if (stale || first) render();
@@ -83,14 +86,23 @@ async function pull() {
   finally { busy = false; }
 }
 
+/* 아직 드라이브에 못 보낸 글은 이 창에 적어 둔다. 새로고침해도 이어서 저장한다. 창을 닫으면 사라져 공용 컴퓨터에 남지 않는다. */
+const hold = () => keep(sessionStorage, 'unsaved', diary?.pending.size ? JSON.stringify({ email: diary.email, list: [...diary.pending.values()] }) : undefined);
+function restore() {
+  let old; try { old = JSON.parse(kept(sessionStorage, 'unsaved')); } catch {}
+  if (old?.email !== diary.email || !Array.isArray(old.list)) return;
+  if (diary.resume(old.list)) stale = true;
+  hold();
+}
+
 function edit(e, key, value) {
-  e[key] = value; diary.edit(e.id, key, value);
+  e[key] = value; diary.edit(e.id, key, value); hold();
   say('저장 중…'); clearTimeout(timer); timer = setTimeout(save, 1200);
 }
 async function save() {
   if (saving || !diary?.pending.size) return;
   saving = true;
-  try { await diary.save(); say('저장했어요'); }
+  try { await diary.save(); hold(); say('저장했어요'); }
   catch (e) {
     failed(e, '아직 저장하지 못했어요. ');
     if (e.message !== 'login' && e.status !== 401) { clearTimeout(timer); timer = setTimeout(save, 10000); }
@@ -117,7 +129,7 @@ const near = new IntersectionObserver(list => {
 
 function ask(message, yes) {
   $('askmsg').textContent = message; $('yes').textContent = yes;
-  $('ask').returnValue = ''; $('ask').showModal();
+  $('ask').returnValue = ''; openBox($('ask'));
   return new Promise(done => $('ask').addEventListener('close', () => done($('ask').returnValue === 'yes'), { once: true }));
 }
 $('yes').onclick = () => $('ask').close('yes');
@@ -125,7 +137,7 @@ $('no').onclick = () => $('ask').close('');
 
 async function remove(e) {
   if (!await ask('이 기록을 지울까요? 되돌릴 수 없어요. 드라이브에 올린 사진은 드라이브 휴지통으로 가고, 폰 갤러리의 원본은 그대로 남아요.', '지우기')) return;
-  try { say('지우는 중…'); await diary.remove(e.id); render(true); say('지웠어요'); }
+  try { say('지우는 중…'); await diary.remove(e.id); hold(); if (onlyDay && !list().some(x => keyOf(x.taken) === onlyDay)) leaveDay(); else render(true); say('지웠어요'); }
   catch (x) { failed(x, '지우지 못했어요. '); }
 }
 
@@ -176,13 +188,27 @@ function render(force) {
     }
     grid.append(card(e));
   }
-  if (!all.length) out.append(el('p', '', (query || onlyMood) && diary.entries.size ? '찾는 기록이 없어요.' : onlyTodo ? '모든 순간에 글을 남겼어요.' : '아직 기록이 없어요. 폰의 ‘찍으면 일기’ 앱에서 같은 구글 계정으로 드라이브 저장을 켜고 사진을 찍어 보세요.'));
+  if (!all.length) out.append(el('p', '', (query || onlyMood) && diary.entries.size ? '찾는 기록이 없어요.' : onlyDay ? '이 날에는 기록이 없어요.' : onlyTodo ? '모든 순간에 글을 남겼어요.' : '아직 기록이 없어요. 폰의 ‘찍으면 일기’ 앱에서 같은 구글 계정으로 드라이브 저장을 켜고 사진을 찍어 보세요.'));
   $('list').replaceChildren(out);
   $('more').hidden = all.length <= limit;
 }
 /* 달력과 몇 년 전 오늘 */
 let month = keyOf(Date.now()).slice(0, 7);
-function showDay(key) { onlyDay = key; limit = STEP; $('alldays').hidden = !key; $('cal').close(); render(true); scrollTo(0, 0); }
+function showDay(key) {
+  onlyDay = key; limit = STEP; $('alldays').hidden = !key;
+  if (key) history.state?.d ? history.replaceState({ day: key }, '') : history.pushState({ day: key }, '');
+  $('cal').close(); render(true); scrollTo(0, 0);
+}
+const leaveDay = () => history.state?.day ? history.back() : showDay('');
+
+/* 뒤로 가기: 열린 창부터 닫고, 하루만 보고 있었으면 모든 날로 돌아온다 */
+function openBox(d) { d.showModal(); history.pushState({ d: 1 }, ''); }
+for (const d of document.querySelectorAll('dialog')) d.addEventListener('close', () => { if (history.state?.d && !document.querySelector('dialog[open]')) history.back(); });
+addEventListener('popstate', e => {
+  const open = document.querySelectorAll('dialog[open]');
+  if (open.length) { for (const d of open) d.close(); return; }
+  if (onlyDay && !e.state?.day) showDay('');
+});
 function recall() {
   const m = onlyDay || onlyTodo || query || onlyMood ? null : memory(byDay(list()), keyOf(Date.now())), b = $('memory');
   b.hidden = !m;
@@ -212,11 +238,12 @@ function calendar() {
   $('calsum').textContent = (run(days, today) ? `${run(days, today)}일째 이어서 기록 · ` : '') + `이 달 사진 ${photos}장 · 글 쓴 날 ${wrote}일` + (moods.some(Boolean) ? `\n😊 ${moods[0]}  😐 ${moods[1]}  😔 ${moods[2]}` : '');
 }
 const turnMonth = by => { const [y, m] = month.split('-').map(Number); month = keyOf(new Date(y, m - 1 + by, 1)).slice(0, 7); calendar(); };
-$('calopen').onclick = () => { month = (onlyDay || keyOf(Date.now())).slice(0, 7); calendar(); $('cal').showModal(); };
+$('calopen').onclick = () => { month = (onlyDay || keyOf(Date.now())).slice(0, 7); calendar(); openBox($('cal')); };
 $('calprev').onclick = () => turnMonth(-1);
 $('calnext').onclick = () => turnMonth(1);
 $('calclose').onclick = () => $('cal').close();
-$('alldays').onclick = () => showDay('');
+$('alldays').onclick = leaveDay;
+document.addEventListener('focusout', () => { if (diary?.pending.size) save(); });
 document.addEventListener('focusout', () => setTimeout(() => { if (stale) render(); }, 200));
 $('more').onclick = () => { limit += STEP; render(true); };
 $('todo').onclick = () => { onlyTodo = !onlyTodo; $('todo').setAttribute('aria-pressed', onlyTodo); render(true); };
@@ -237,7 +264,7 @@ function play(d, id) {
   if (!reel.length) { say('아직 올라온 사진이 없어요. 폰에서 올리는 중이에요.'); return; }
   pos = id ? Math.max(0, reel.findIndex(e => e.id === id)) : 0; auto = !id;
   $('bar').replaceChildren(...reel.map(() => el('i')));
-  $('play').showModal(); $('next').focus(); show();
+  openBox($('play')); $('next').focus(); show();
 }
 function show() {
   clearTimeout(tick);
@@ -270,7 +297,7 @@ $('backopen').onclick = () => {
   $('backmonth').replaceChildren(...[...count].sort((a, b) => a[0] < b[0] ? 1 : -1).map(([m, n]) => option(m, `${m.slice(0, 4)}년 ${+m.slice(5)}월 (${n}개)`)), option('', `전체 (${diary.entries.size}개)`));
   $('backgo').disabled = !diary.entries.size;
   $('backmsg').textContent = diary.entries.size ? '' : '아직 받을 기록이 없어요.';
-  $('back').showModal();
+  openBox($('back'));
 };
 $('backclose').onclick = () => $('back').close();
 $('backform').onsubmit = async ev => {
@@ -300,10 +327,10 @@ for (const b of document.querySelectorAll('.getapp')) b.onclick = () => {
     g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect((x + 4) * s, (y + 4) * s, s, s);
   }
-  $('pair').showModal();
+  openBox($('pair'));
 };
 $('pairclose').onclick = () => $('pair').close();
-$('meopen').onclick = () => $('me').showModal();
+$('meopen').onclick = () => openBox($('me'));
 $('meclose').onclick = () => $('me').close();
 
 $('enter').onclick = signIn;
@@ -311,10 +338,10 @@ if (!CLIENT_ID) { $('enter').disabled = true; $('err').textContent = '구글 등
 $('logout').onclick = async () => {
   if (diary.pending.size) await save();
   if (diary.pending.size && !await ask('아직 저장하지 못한 글이 있어요. 그래도 나갈까요?', '나가기')) return;
-  diary.pending.clear(); keep(sessionStorage, 'pass'); keep(localStorage, 'hint'); location.reload();
+  diary.pending.clear(); hold(); keep(sessionStorage, 'pass'); keep(localStorage, 'hint'); location.reload();
 };
 addEventListener('beforeunload', e => { if (diary?.pending.size) e.preventDefault(); });
-const refresh = () => { if (!document.hidden && $('login').hidden) pull(); };
+const refresh = () => { if (document.hidden) { if (diary?.pending.size) save(); } else if ($('login').hidden) pull(); };
 document.addEventListener('visibilitychange', refresh);
 setInterval(refresh, 60000);
 if (location.hash === '#app') { history.replaceState(null, '', '/'); document.querySelector('.getapp').click(); }
