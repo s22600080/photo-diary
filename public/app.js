@@ -102,7 +102,10 @@ function edit(e, key, value) {
 async function save() {
   if (saving || !diary?.pending.size) return;
   saving = true;
-  try { await diary.save(); hold(); say('저장했어요'); }
+  try {
+    await diary.save(); hold(); say('저장했어요');
+    if (diary.changed && !document.activeElement?.matches?.('textarea,input')) { diary.changed = false; render(); }
+  }
   catch (e) {
     failed(e, '아직 저장하지 못했어요. ');
     if (e.message !== 'login' && e.status !== 401) { clearTimeout(timer); timer = setTimeout(save, 10000); }
