@@ -90,7 +90,9 @@ def _():
     wait('walk_by_the_sea'); shot('08-written')
 @check('폰에서도 글로 찾을 수 있다')
 def _():
-    tap('^찾기$'); time.sleep(1); sh('input text sea'); time.sleep(1.5); shot('08b-search'); sh('input keyevent ENTER'); time.sleep(1.5); shot('08c-found'); wait('walk_by_the_sea')
+    tap('^찾기$'); time.sleep(1); sh('input text sea'); time.sleep(1.5); shot('08b-search'); sh('input keyevent ENTER'); time.sleep(1.5); shot('08c-found')
+    if not find('walk_by_the_sea'): sh('input swipe 540 1700 540 900 400'); time.sleep(1); shot('08d-scrolled')
+    wait('walk_by_the_sea')
     if find('2년 전 오늘'): raise AssertionError('찾는 말과 상관없는 기록이 보인다')
     n = wait('^sea$'); sh(f'input tap {n[1][0]} {n[1][1]}'); time.sleep(1); sh('input text zzz'); time.sleep(1); wait('찾는 기록이 없어요')
     tap('^찾기$'); time.sleep(1); wait('2년 전 오늘')
