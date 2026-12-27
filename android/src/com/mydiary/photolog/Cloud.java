@@ -21,6 +21,7 @@ class Cloud implements SyncCore.Local {
     private final Context c;
     private final Store store;
     volatile boolean stop;
+    private volatile String syncWarning;
     Cloud(Context c) { this.c = c.getApplicationContext(); store = Store.get(c); }
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("cloud", 0); }
@@ -77,6 +78,8 @@ class Cloud implements SyncCore.Local {
     @Override public void mark(String time) { prefs(c).edit().putString("mark", time).commit(); }
     @Override public boolean seen(String file, String md5) { return store.seen(file, md5); }
     @Override public void saw(String file, String md5) { store.saw(file, md5); }
+    @Override public void warn(String message) { if (syncWarning == null) syncWarning = message; }
+    @Override public String warning() { return syncWarning; }
     @Override public void apply(JSONArray a) throws Exception { store.apply(a); }
     @Override public void file(String file, String id, int kind) { store.file(file, id, kind); }
     @Override public List<String> doomed() { return store.doomed(); }
