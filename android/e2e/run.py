@@ -54,15 +54,45 @@ def check(name):
     return run
 
 adb('root'); adb('wait-for-device'); time.sleep(3)
+for _ in range(30):
+    if sh('getprop sys.boot_completed').strip() == '1': break
+    time.sleep(1)
 sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0; settings put global hide_error_dialogs 1; settings put secure anr_show_background 0')
 KST = datetime.timezone(datetime.timedelta(hours=9))
 today = datetime.datetime.now(KST).replace(hour=14, minute=0, second=0, microsecond=0)
 y, md = f'{today:%Y}', f'{today:%m%d}'
+day_start = int(today.replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
 def clock(t): sh(f'cmd alarm set-time {int(t.timestamp() * 1000)}'); time.sleep(1)
-sh('settings put global auto_time 0; settings put global auto_time_zone 0; cmd alarm set-timezone Asia/Seoul'); time.sleep(2); clock(today); print(sh('date'))
+def set_kst():
+    for _ in range(15):
+        sh('settings put global auto_time 0; settings put global auto_time_zone 0; setprop persist.sys.timezone Asia/Seoul; cmd alarm set-timezone Asia/Seoul')
+        time.sleep(1.5)
+        now = sh('date').strip()
+        if 'KST' in now or '+0900' in now: return now
+    raise AssertionError(f'시간대 설정 실패: {sh("date").strip()}')
+def scan_and_wait(names, since_sec, sec=120):
+    """Android 16에서는 부팅 직후 internal 볼륨 스캔이 끝나기 전까지 scan_volume이 지연된다.
+    파일 단위 scan_file을 직접 부르고 MediaStore에 실제로 행이 생길 때까지 기다린다."""
+    end = time.time() + sec
+    while time.time() < end:
+        rows = sh("content query --uri content://media/external/images/media --projection _display_name:date_added")
+        found = {}
+        for m in re.finditer(r'_display_name=([^,\n]+),\s*date_added=(\d+)', rows):
+            found[m[1].strip()] = int(m[2])
+        missing = [n for n in names if found.get(n, 0) < since_sec]
+        if not missing:
+            print(f'indexed {len(names)}/{len(names)}', flush=True)
+            return
+        for n in missing:
+            sh(f'content call --uri content://media --method scan_file --arg /sdcard/DCIM/Camera/{n}')
+        sh('content call --uri content://media --method scan_volume --arg external_primary')
+        time.sleep(3)
+    raise AssertionError(f'미디어 인덱싱 시간 초과: {missing[:5]}')
+set_kst(); clock(today); print(sh('date').strip(), flush=True)
 subprocess.run([sys.executable, 'android/e2e/photos.py', '/tmp/photos', f'{y}{md}'], check=True)
+pushed = sorted(p.name for p in Path('/tmp/photos').glob('*.jpg'))
 sh('mkdir -p /sdcard/DCIM/Camera'); adb('push', '-a', '/tmp/photos/.', '/sdcard/DCIM/Camera/')
-sh('content call --uri content://media --method scan_volume --arg external_primary'); time.sleep(5)
+scan_and_wait(pushed, day_start)
 print(adb('install', '-r', apk)); sh('logcat -c')
 
 @check('처음에는 이유를 먼저 말하고 권한을 묻는다')
@@ -133,7 +163,8 @@ def _():
 def _():
     count = lambda: int(sh(f"sqlite3 /data/data/{PKG}/databases/diary.db 'select count(*) from entry'").strip())
     sh('input keyevent HOME'); time.sleep(1); before = count(); clock(today + datetime.timedelta(minutes=90))
-    sh('cp /sdcard/DCIM/Camera/$(ls /sdcard/DCIM/Camera | head -1) /sdcard/DCIM/Camera/NEW.jpg; content call --uri content://media --method scan_volume --arg external_primary')
+    sh('cp /sdcard/DCIM/Camera/$(ls /sdcard/DCIM/Camera | head -1) /sdcard/DCIM/Camera/NEW.jpg')
+    scan_and_wait(['NEW.jpg'], day_start, sec=60)
     sh(f'cmd jobscheduler run -f {PKG} 1'); time.sleep(8)
     if 'photolog' in focus(): raise AssertionError('앱이 열려 있다')
     if count() != before + 1: raise AssertionError(f'{before} -> {count()}')
