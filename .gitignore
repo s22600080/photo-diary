@@ -11,3 +11,6 @@ android/out/
 android/out-test/
 android/build/
 android/.gradle/
+
+# Local UI regression screenshots and optional test tools
+.tools/

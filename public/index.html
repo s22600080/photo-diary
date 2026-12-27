@@ -2,44 +2,56 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>찍으면 일기</title>
+<title>찍으면 일기 · 나만의 순간 보관소</title>
+<meta name="theme-color" content="#f6f4ef">
+<meta name="description" content="사진을 찍으면 그날의 일기가 됩니다. 사진과 글은 내 구글 드라이브에만, 소중한 순간은 나만의 갤러리에.">
 <link rel="icon" href="/icon.svg"><link rel="manifest" href="/manifest.json"><link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <section id="login" hidden>
-  <h1>찍으면 일기</h1>
-  <p id="lead">사진을 찍으면 그날의 일기가 됩니다. 사진과 글은 내 구글 드라이브에만 저장돼요.</p>
-  <figure id="demo" aria-label="보기 일기">
-    <svg viewBox="0 0 320 200" role="img" aria-label="해 질 무렵 바다 그림"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6fa8"/><stop offset=".6" stop-color="#f2a57b"/><stop offset="1" stop-color="#ffd9a0"/></linearGradient></defs><rect width="320" height="200" fill="url(#sky)"/><circle cx="212" cy="118" r="20" fill="#fff1c9"/><rect y="122" width="320" height="78" fill="#3d5c86"/><path d="M186 134h52M194 146h36M202 158h20" stroke="#ffe2b0" stroke-width="4" stroke-linecap="round"/><path d="M0 182q80-22 160-8t160-6v32H0z" fill="#d9b98c"/></svg>
-    <i>보기</i><figcaption><b>오후 6:12</b><span>강릉 안목해변</span><p>바람이 셌는데 다들 집에 가기 싫어했다.</p></figcaption>
-  </figure>
-  <p class="small demo">① 폰 앱으로 사진을 찍으면 시간과 장소가 적혀요. ② 웹에서는 같은 구글 계정으로 들어와 보고 글을 써요.</p>
-  <details class="small"><summary>들어가면 구글에 무엇을 물어보나요?</summary><ul><li>권한: 이 앱이 만든 파일만 보고 쓰는 권한 하나예요.</li><li>저장: 사진, 글, 찍은 시간과 장소는 내 드라이브의 ‘찍으면 일기’ 폴더에 있어요.</li><li>장소 이름: 폰이 구글에 위치를 물어 이름을 찾아요.</li><li>그만두기: ‘내 계정’에서 연결을 끊거나 모두 지울 수 있어요.</li></ul></details>
-  <button class="go" id="enter">구글로 들어가기</button>
-  <p id="err" role="alert"></p>
-  <button class="pill getapp">안드로이드 앱 받기</button>
-  <p class="small">이 앱은 자기가 만든 파일만 볼 수 있고, 드라이브의 다른 파일은 보지 못해요. 들어가면 <a href="/terms.html">이용약관</a>과 <a href="/privacy.html">개인정보 처리방침</a>에 동의하는 것으로 봐요.</p>
+  <div class="welcome-top"><a class="brand" href="/"><span class="brand-mark"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4l2 3h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4l2-3z"/><circle cx="12" cy="13" r="4"/></svg></span><span>찍으면 일기<small>YOUR EVERYDAY, ARCHIVED.</small></span></a><span class="edition">A LITTLE DIARY OF LIFE</span></div>
+  <div class="welcome-layout">
+    <div class="welcome-copy">
+      <p class="eyebrow"><span></span> 나만의 순간 보관소</p>
+      <h1>찍어 둔 순간이,<br>나의 <em>일기</em>가 되도록.</h1>
+      <p id="lead">사진을 찍으면 그날의 일기가 됩니다.<br>잊고 싶지 않은 하루에, 짧은 마음을 덧붙여요.</p>
+      <div class="welcome-actions">
+        <button class="go" id="enter"><svg class="icon google-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.6 12.2c0-.7-.1-1.5-.2-2.2H12v4h5.4a4.6 4.6 0 0 1-2 3v2.6h3.2c1.9-1.8 3-4.4 3-7.4ZM12 22c2.7 0 5-.9 6.6-2.4L15.4 17c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22ZM6.4 13.9a6 6 0 0 1 0-3.8V7.5H3.1a10 10 0 0 0 0 9l3.3-2.6ZM12 6c1.5 0 2.8.5 3.9 1.5l2.9-2.9A10 10 0 0 0 3.1 7.5l3.3 2.6A6 6 0 0 1 12 6Z"/></svg>구글로 내 일기 열기<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6l6 6-6 6"/></svg></button>
+        <p id="err" role="alert"></p>
+        <button class="pill getapp"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg>안드로이드 앱 받기</button>
+      </div>
+      <p class="privacy-note"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>사진과 글은 내 구글 드라이브에만 저장돼요.</p>
+      <details class="small"><summary>구글 계정은 어떻게 사용하나요?</summary><ul><li>이 앱이 만든 파일만 읽고 쓰는 권한 하나만 받아요.</li><li>사진, 글, 시간과 장소는 내 드라이브의 ‘찍으면 일기’ 폴더에 있어요.</li><li>장소 이름은 폰에서 구글에 위치를 물어 찾아요.</li><li>‘내 계정’에서 언제든 연결을 끊거나 모두 지울 수 있어요.</li></ul></details>
+    </div>
+    <div class="welcome-gallery">
+      <span class="gallery-label">COLLECT MOMENTS, NOT THINGS.</span>
+      <div class="print-behind" aria-hidden="true"><span>the little things.</span></div>
+      <figure id="demo" aria-label="보기 일기">
+        <div class="demo-photo" id="sky"><img src="/images/quiet-sea.webp" alt="노을빛이 내려앉은 바다와 잔잔한 파도" width="1400" height="907" fetchpriority="high"><i>보기 일기</i><span class="film-corner">FRAME 001</span></div>
+        <figcaption><div class="demo-meta"><span>어느 여름날의 기록</span><span>18:12</span></div><b>조금 더 머물고 싶은 저녁</b><span class="demo-place">바다가 보이는 곳에서</span><p>바람이 셌는데 다들 집에 가기 싫어했다.</p><div class="print-end"><span>나의 하루, 한 장의 기억.</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4l2 3h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4l2-3z"/><circle cx="12" cy="13" r="4"/></svg></div></figcaption>
+      </figure>
+      <p class="handwritten">별일 없던 날도, 꺼내 보면 특별하니까.</p>
+    </div>
+  </div>
+  <div class="welcome-bottom"><p class="small demo"><b>01</b> 폰으로 순간을 찍고 <span>―</span> <b>02</b> 웹에서 마음을 남겨요</p><p class="small">들어가면 <a href="/terms.html">이용약관</a>과 <a href="/privacy.html">개인정보 처리방침</a>에 동의해요.</p></div>
 </section>
 <main id="app" hidden>
-  <header>
-    <h1>찍으면 일기</h1>
-    <button class="pill" id="calopen">달력</button>
-    <button class="pill" id="todo" aria-pressed="false">글 안 쓴 것만</button>
-    <button class="pill getapp">폰에 앱 깔기</button>
-    <button class="pill" id="backopen">백업 받기</button>
-    <button class="pill" id="meopen">내 계정</button>
-    <button class="pill" id="logout">나가기</button>
+  <header class="app-header">
+    <h1 class="brand"><span class="brand-mark"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4l2 3h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4l2-3z"/><circle cx="12" cy="13" r="4"/></svg></span><span>찍으면 일기<small>YOUR EVERYDAY, ARCHIVED.</small></span></h1>
+    <div class="header-actions"><span id="sync" class="sync" role="status" data-state="idle"><span class="sync-dot"></span><span id="sync-text">Google Drive 연결</span></span><button class="pill" id="meopen"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>내 계정</button><button class="pill" id="logout"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v16h5m5-13l5 5-5 5m-6-5h11"/></svg>나가기</button></div>
   </header>
-  <p class="small tip">사진은 폰의 ‘찍으면 일기’ 앱에서 찍어요. 여기서는 보고, 찾고, 글을 써요.</p>
+  <div class="archive-heading"><div><p class="eyebrow">THE EVERYDAY ARCHIVE</p><h2>나의 하루를 모아,<br><em>오래 간직할 장면들.</em></h2><p class="small tip">사진은 폰에서 찍고, 이야기는 여기서 이어가요.</p></div><button class="go getapp capture-button" aria-label="새로운 순간 담기 · 안드로이드 앱 받기"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4l2 3h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4l2-3z"/><circle cx="12" cy="13" r="4"/></svg><span>새로운 순간 담기<small>안드로이드 앱으로 기록해요</small></span><span class="capture-plus" aria-hidden="true">+</span></button></div>
+  <nav class="archive-nav" aria-label="일기 도구"><span class="archive-label"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>나의 기록</span><div><button class="pill" id="calopen"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18m-13 4h2m4 0h2"/></svg>달력</button><button class="pill" id="backopen"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5l5 5 5-5M4 16v4h16v-4"/></svg>백업 받기</button></div></nav>
   <div id="find" role="search">
-    <input type="search" id="q" placeholder="장소나 글 검색" aria-label="장소나 글 검색" autocomplete="off">
-    <div id="qmood" class="moods" role="group" aria-label="기분으로 거르기"></div>
+    <label class="search-field"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M16 16l5 5"/></svg><input type="search" id="q" placeholder="어떤 순간을 찾고 있나요?" aria-label="장소나 글 검색" autocomplete="off"></label>
+    <div class="filter-group"><div id="qmood" class="moods" role="group" aria-label="기분으로 거르기"></div><span class="filter-divider" aria-hidden="true"></span><button class="pill" id="todo" aria-pressed="false">글 안 쓴 것만</button></div>
   </div>
   <p id="msg" role="status"></p>
   <button id="memory" hidden></button>
   <button class="pill" id="alldays" hidden>‹ 모든 날 보기</button>
-  <div id="list"></div>
-  <button class="pill" id="more" hidden>예전 기록 더 보기</button>
+  <div id="list" aria-label="사진 일기 목록"></div>
+  <button class="pill" id="more" hidden>예전 기록 더 보기 ↓</button>
+  <footer class="archive-footer"><span>찍으면 일기 <i>·</i> EVERY MOMENT MATTERS.</span><span>내 드라이브에, 나만의 기록.</span></footer>
 </main>
 <dialog id="play" aria-label="하루 보기">
   <div id="bar"></div><div id="stage"></div><div id="cap"></div>
@@ -53,7 +65,7 @@
   <div class="ctl"><button class="pill" id="calclose">닫기</button></div>
 </dialog>
 <dialog id="pair" aria-labelledby="pairtitle">
-  <h2 id="pairtitle">안드로이드 앱</h2>
+  <p class="eyebrow">CAPTURE YOUR DAY</p><h2 id="pairtitle">순간을 담을 준비</h2>
   <div id="pairqr"><p>폰의 카메라로 찍으면 앱을 받을 수 있어요.</p><canvas id="qr" role="img" aria-label="앱 받기 QR 코드"></canvas></div>
   <p>1. 앱을 받아서 설치해요.</p>
   <a class="pill" href="/photo-diary.apk">앱 받기</a>
@@ -62,7 +74,7 @@
   <div class="ctl"><button class="pill" id="pairclose">닫기</button></div>
 </dialog>
 <dialog id="back" aria-labelledby="backtitle">
-  <h2 id="backtitle">백업 받기</h2>
+  <p class="eyebrow">KEEP YOUR MEMORIES</p><h2 id="backtitle">기억을 안전하게 보관해요</h2>
   <form id="backform">
     <label for="backmonth">어느 달을 받을까요?</label>
     <select id="backmonth"></select>
@@ -74,7 +86,7 @@
   <div class="ctl"><button class="pill" id="backclose">닫기</button></div>
 </dialog>
 <dialog id="me" aria-labelledby="metitle">
-  <h2 id="metitle">내 계정</h2>
+  <p class="eyebrow">MY PRIVATE ARCHIVE</p><h2 id="metitle">내 계정</h2>
   <p id="who" class="link"></p>
   <h3>연결 끊기</h3><p>구글 계정에서 이 앱을 끊으면 폰과 웹 모두 드라이브를 볼 수 없게 돼요. 저장한 사진은 그대로 남아요.</p>
   <a class="pill" href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">구글 계정 열기</a>
