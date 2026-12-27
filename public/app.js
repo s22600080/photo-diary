@@ -12,9 +12,21 @@ const LOST = '인터넷 연결을 확인해 주세요.';
 
 let diary = null, onlyTodo = false, onlyDay = '', query = '', onlyMood = '', limit = STEP, stale = false, busy = false, saving = false, timer;
 
+// Pure presentation helpers: mood strings and Drive data stay unchanged.
+function glyph(kind) {
+  const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'icon'); svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '1.5'); svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round'); svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', kind === 'play' ? 'M8 5l11 7-11 7z' : 'M14 4l2 3h4v14H2V7h6l2-3z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0');
+  svg.append(path); return svg;
+}
+function syncState(state, text) {
+  $('sync').dataset.state = state; $('sync-text').textContent = text;
+}
 let hush;
 /** 화면 아래에 뜨는 한 줄. 끝난 일을 알리는 말은 잠시 뒤 사라지고, 문제를 알리는 말은 남는다. */
-const say = s => { $('msg').textContent = s; clearTimeout(hush); if (/^(저장했어요|지웠어요)$/.test(s)) hush = setTimeout(() => { $('msg').textContent = ''; }, 3000); };
+const say = s => { if (/저장 중|지우는 중/.test(s)) syncState('busy', 'Drive에 저장 중'); else if (/저장했어요|지웠어요/.test(s)) syncState('idle', 'Drive에 저장됨'); $('msg').textContent = s; clearTimeout(hush); if (/^(저장했어요|지웠어요)$/.test(s)) hush = setTimeout(() => { $('msg').textContent = ''; }, 3000); };
 const day = t => new Date(t).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
 const time = t => new Date(t).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
 const list = () => [...diary.entries.values()].map(e => ({ place: '', text: '', mood: '', ...e, media: diary.media(e) }));
@@ -61,10 +73,12 @@ async function start() {
   } catch (e) { failed(e, '일기를 불러오지 못했어요. '); }
 }
 function showLogin() {
+  syncState('error', '다시 연결해 주세요');
   $('login').hidden = false; $('app').hidden = !diary?.pending.size;
   if (diary?.pending.size) say('다시 들어와 주세요. 저장 안 된 글은 화면에 그대로 있어요.');
 }
 function failed(e, what) {
+  syncState('error', 'Drive 연결 확인');
   if (e.message === 'login' || e.status === 401) return showLogin();
   if ($('app').hidden) { $('login').hidden = false; $('err').textContent = what + LOST; }
   else say(what + (e.full ? '구글 드라이브가 가득 찼어요.' : LOST));
@@ -73,6 +87,7 @@ function failed(e, what) {
 async function pull() {
   if (busy || !diary) return;
   busy = true;
+  syncState('busy', 'Drive에서 불러오는 중');
   try {
     if ($('app').hidden) $('err').textContent = '불러오는 중이에요…';
     stale = await diary.pull() || stale;
@@ -81,8 +96,9 @@ async function pull() {
     $('login').hidden = true; $('app').hidden = false; $('err').textContent = '';
     if ($('msg').textContent.includes(LOST) && !diary.pending.size) say('');
     if (stale || first) render();
+    if (!diary.pending.size && !saving) syncState('idle', 'Google Drive 연결됨');
     if (diary.pending.size && !saving) save();
-  } catch (e) { failed(e, '기록을 불러오지 못했어요. '); }
+  } catch (e) { syncState('error', 'Drive 연결 확인'); failed(e, '기록을 불러오지 못했어요. '); }
   finally { busy = false; }
 }
 
@@ -102,6 +118,7 @@ function edit(e, key, value) {
 async function save() {
   if (saving || !diary?.pending.size) return;
   saving = true;
+  syncState('busy', 'Drive에 저장 중');
   try {
     await diary.save(); hold(); say('저장했어요');
     if (diary.changed && !document.activeElement?.matches?.('textarea,input')) { diary.changed = false; render(); }
@@ -186,12 +203,23 @@ function render(force) {
     const d = day(e.taken);
     if (d !== now) {
       now = d;
-      const h = el('div', 'day'), b = el('button', 'pill', '▶ 하루 보기'); b.onclick = () => play(d);
+      const h = el('div', 'day'), b = el('button', 'pill', '하루 보기'); b.prepend(glyph('play')); b.onclick = () => play(d);
       h.append(el('h2', '', d), b); grid = el('div', 'grid'); out.append(h, grid);
     }
     grid.append(card(e));
   }
-  if (!all.length) out.append(el('p', '', (query || onlyMood) && diary.entries.size ? onlyTodo || (query && onlyMood) ? '찾는 기록이 없어요. 켜 둔 조건을 하나 꺼 보세요.' : '찾는 기록이 없어요.' : onlyDay ? '이 날에는 기록이 없어요.' : onlyTodo ? '모든 순간에 글을 남겼어요.' : '아직 기록이 없어요. 폰의 ‘찍으면 일기’ 앱에서 같은 구글 계정으로 드라이브 저장을 켜고 사진을 찍어 보세요.'));
+  if (!all.length) {
+    const empty = el('section', 'empty-state');
+    const filtered = query || onlyMood || onlyTodo || onlyDay;
+    const title = el('h3', '', !diary.entries.size ? '첫 번째 순간을 기다리고 있어요' : filtered ? '잠시, 다른 순간을 찾아볼까요?' : '기록할 준비가 되었어요');
+    const message = (query || onlyMood) && diary.entries.size ? onlyTodo || (query && onlyMood) ? '찾는 기록이 없어요. 켜 둔 조건을 하나 꺼 보세요.' : '찾는 기록이 없어요. 다른 장소나 글로 찾아보세요.' : onlyDay ? '이 날에는 기록이 없어요.' : onlyTodo ? '모든 순간에 글을 남겼어요.' : '폰의 ‘찍으면 일기’ 앱에서 같은 구글 계정으로 드라이브 저장을 켜고 사진을 찍어 보세요. 여기에 나만의 일기가 차곡차곡 쌓여요.';
+    empty.append(glyph('camera'), title, el('p', '', message));
+    if (!diary.entries.size) {
+      const setup = el('button', 'pill getapp', '폰에서 기록 시작하기');
+      setup.onclick = () => document.querySelector('.capture-button').click(); empty.append(setup);
+    }
+    out.append(empty);
+  }
   $('list').replaceChildren(out);
   $('more').hidden = all.length <= limit;
 }
