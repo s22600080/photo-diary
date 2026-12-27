@@ -42,9 +42,15 @@ public class PlayActivity extends Screen {
         caption.setBackgroundColor(0x99000000);
         root.addView(caption, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         View touch = new View(this);
+        final int[] direction = {1};
+        touch.setContentDescription("다음 사진");
+        touch.setOnClickListener(v -> { step(direction[0]); direction[0] = 1; });
         touch.setOnTouchListener(new View.OnTouchListener() {
             @Override public boolean onTouch(View v, MotionEvent ev) {
-                if (ev.getAction() == MotionEvent.ACTION_UP) step(ev.getX() < v.getWidth() / 3f ? -1 : 1);
+                if (ev.getAction() == MotionEvent.ACTION_UP) {
+                    direction[0] = ev.getX() < v.getWidth() / 3f ? -1 : 1;
+                    v.performClick();
+                }
                 return true;
             }
         });
@@ -53,7 +59,7 @@ public class PlayActivity extends Screen {
         close.setGravity(Gravity.CENTER);
         close.setContentDescription("닫기");
         close.setOnClickListener(v -> finish());
-        FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(Ui.dp(this, 56), Ui.dp(this, 56), Gravity.TOP | Gravity.RIGHT);
+        FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(Ui.dp(this, 56), Ui.dp(this, 56), Gravity.TOP | Gravity.END);
         corner.topMargin = Ui.dp(this, 14);
         root.addView(close, corner);
         progress = new LinearLayout(this);
@@ -74,7 +80,7 @@ public class PlayActivity extends Screen {
         Entry e = reel.get(pos);
         for (int i = 0; i < progress.getChildCount(); i++)
             progress.getChildAt(i).setBackgroundColor(i <= pos ? 0xFFFFFFFF : 0x55FFFFFF);
-        caption.setText(e.time() + "  ·  " + e.where() + (e.text.length() > 0 ? "\n" + e.text : ""));
+        caption.setText(getString(R.string.play_caption, e.time(), e.where(), e.text.length() > 0 ? "\n" + e.text : ""));
         FrameLayout.LayoutParams fit = new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER);
         if (e.video) {
             VideoView v = new VideoView(this);

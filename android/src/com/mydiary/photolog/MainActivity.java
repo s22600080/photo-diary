@@ -348,7 +348,7 @@ public class MainActivity extends Screen {
                 TextView tag = Ui.text(c, "▶ 영상", 12, 0xFFFFFFFF);
                 tag.setBackground(Ui.round(c, 0x99000000, 100));
                 tag.setPadding(Ui.dp(c, 10), Ui.dp(c, 4), Ui.dp(c, 10), Ui.dp(c, 4));
-                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.RIGHT);
+                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
                 lp.setMargins(0, Ui.dp(c, 12), Ui.dp(c, 12), 0);
                 photo.addView(tag, lp);
             }

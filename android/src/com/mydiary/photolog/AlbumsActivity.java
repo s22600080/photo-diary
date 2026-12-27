@@ -23,7 +23,7 @@ public class AlbumsActivity extends Screen {
         box.addView(t);
         if (Importer.allowed(this)) for (final Importer.Album a : Importer.albums(this)) {
             Switch s = new Switch(this);
-            s.setText(a.name + "  " + a.count);
+            s.setText(getString(R.string.album_count, a.name, a.count));
             s.setTextSize(17);
             s.setTextColor(Ui.INK);
             s.setPadding(0, Ui.dp(this, 14), 0, Ui.dp(this, 14));

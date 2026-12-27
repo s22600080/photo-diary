@@ -1,1 +1,7 @@
-<resources><color name="bg">#FAFAF8</color><color name="accent">#E8431F</color><color name="widget">#EDEDE8</color><color name="ink">#191919</color><color name="sub">#6B6B67</color></resources>
+<resources>
+  <color name="bg">#FAF7F0</color>
+  <color name="accent">#E85D4A</color>
+  <color name="widget">#EEE7D8</color>
+  <color name="ink">#201C1A</color>
+  <color name="sub">#665B50</color>
+</resources>

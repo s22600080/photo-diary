@@ -22,17 +22,20 @@ import java.io.InputStream;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+// minSdk 26의 기존 EXIF 해석을 보존한다. 미디어 가져오기 회귀를 피하기 위한 호환성 예외.
+@android.annotation.SuppressLint("ExifInterface")
 class Ui {
-    static final int ACCENT = 0xFFE8431F;
-    static int INK = 0xFF191919, SUB = 0xFF6B6B67, BG = 0xFFFAFAF8, SOFT = 0xFFEDEDE8;
+    static final int ACCENT = 0xFFE85D4A;
+    static final int GOLD = 0xFFF4C542;
+    static int INK = 0xFF201C1A, SUB = 0xFF665B50, BG = 0xFFFAF7F0, SOFT = 0xFFEEE7D8;
 
     /** 휴대폰의 밝은 화면·어두운 화면 설정을 따른다 */
     static void theme(Context c) {
         boolean dark = (c.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        INK = dark ? 0xFFF2F2EE : 0xFF191919;
-        SUB = dark ? 0xFFA9A9A3 : 0xFF6B6B67;
-        BG = dark ? 0xFF141413 : 0xFFFAFAF8;
-        SOFT = dark ? 0xFF2A2A28 : 0xFFEDEDE8;
+        INK = dark ? 0xFFFAF7F0 : 0xFF201C1A;
+        SUB = dark ? 0xFFD1C3AC : 0xFF665B50;
+        BG = dark ? 0xFF201C1A : 0xFFFAF7F0;
+        SOFT = dark ? 0xFF40362D : 0xFFEEE7D8;
     }
     /** 화면 위의 돌아가기 */
     static TextView back(final android.app.Activity c) {
@@ -79,8 +82,10 @@ class Ui {
     }
     static void select(TextView t, boolean on) {
         Context c = t.getContext();
-        t.setTextColor(on ? BG : INK);
-        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), round(c, on ? INK : SOFT, 100), null));
+        t.setTextColor(on ? 0xFF201C1A : INK);
+        GradientDrawable paper = round(c, on ? GOLD : SOFT, 100);
+        paper.setStroke(dp(c, 2), INK);
+        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), paper, null));
     }
     static void clip(View v, int radius) {
         v.setBackground(round(v.getContext(), SOFT, radius));

@@ -15,6 +15,11 @@ server=ThreadingHTTPServer(('127.0.0.1',8797),Handler); threading.Thread(target=
 fixture=subprocess.Popen(['node','test/ui-fixture.mjs'],stdout=subprocess.PIPE,text=True)
 assert fixture.stdout.readline().strip()=='ready'
 errors=[]
+def craft_check(page, label):
+ assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),label+' horizontal overflow'
+ small=page.locator('button:visible, a.pill:visible, a.go:visible, input:not([type=checkbox]):visible, select:visible, summary:visible').evaluate_all("es=>es.filter(e=>!e.disabled).map(e=>({name:e.id||e.textContent, w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height})).filter(e=>e.w<43.9||e.h<43.9)")
+ assert not small,(label,small)
+
 try:
  with sync_playwright() as p:
   browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
@@ -32,6 +37,11 @@ try:
   page.locator('#login .getapp').click(); assert page.locator('#pair').evaluate('(e)=>e.open'); assert page.locator('#qr').evaluate('(e)=>e.width>200'); page.keyboard.press('Escape'); page.wait_for_timeout(150)
   for width in [320,375,768]:
    page.set_viewport_size({'width':width,'height':900}); assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),f'welcome overflow {width}'
+  for scale in [1,1.5]:
+   page.evaluate('(s)=>document.documentElement.style.fontSize=(s*100)+"%"',scale)
+   for width in [320,375,768]:
+    page.set_viewport_size({'width':width,'height':900}); craft_check(page,f'welcome {width} scale {scale}')
+  page.evaluate('document.documentElement.style.fontSize="100%"')
   page.set_viewport_size({'width':375,'height':900}); page.screenshot(path='.tools/welcome-mobile.png',full_page=True)
   page.set_viewport_size({'width':1440,'height':1000})
   page.evaluate("sessionStorage.setItem('pass',JSON.stringify({token:'good',until:Date.now()+3600000}))")
@@ -55,9 +65,28 @@ try:
    page.set_viewport_size({'width':width,'height':900}); page.wait_for_timeout(100)
    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),f'archive overflow {width}'
    if width==390: page.screenshot(path='.tools/archive-mobile.png',full_page=True)
+  for scheme in ['light','dark']:
+   page.emulate_media(color_scheme=scheme)
+   for scale in [1,1.5]:
+    page.evaluate('(s)=>document.documentElement.style.fontSize=(s*100)+"%"',scale)
+    for width in [320,375,390,768,1024,1440]:
+     page.set_viewport_size({'width':width,'height':900}); craft_check(page,f'archive {width} {scheme} scale {scale}')
+    page.set_viewport_size({'width':320,'height':900})
+    for opener,dialog,closer in [('#calopen','cal','calclose'),('#backopen','back','backclose'),('#meopen','me','meclose'),('.capture-button','pair','pairclose'),('.del','ask','no'),('.pic','play','close')]:
+     page.locator(opener).first.click(); page.wait_for_timeout(150)
+     craft_check(page,f'{dialog} {scheme} scale {scale}')
+     assert page.locator('#'+dialog).evaluate('(e)=>e.scrollWidth<=e.clientWidth'),f'{dialog} internal overflow'
+     page.locator('#'+closer).click(); page.wait_for_timeout(150)
+  page.evaluate('document.documentElement.style.fontSize="100%"')
+  page.set_viewport_size({'width':390,'height':900})
   page.emulate_media(color_scheme='dark'); assert page.locator('.pic').first.is_visible(); page.screenshot(path='.tools/archive-dark.png',full_page=True)
+  for name in ['privacy','terms']:
+   page.goto('http://127.0.0.1:8797/'+name+'.html')
+   page.evaluate('document.documentElement.style.fontSize="150%"')
+   for width in [320,375,768,1440]:
+    page.set_viewport_size({'width':width,'height':900}); craft_check(page,name+str(width))
   assert not errors,errors
   browser.close()
- print('PASS: CSP, local image, Google Drive fixture, 6 responsive widths, search, moods, todo, save, lightbox keyboard, calendar, history, ZIP download, account, cancel delete; no page errors.')
+ print('PASS: CSP, local image, Google Drive fixture, 6 responsive widths, 1.5x font scale, 44px touch targets, light/dark dialogs, legal pages, search, moods, todo, save, lightbox keyboard, calendar, history, ZIP download, account, cancel delete; no page errors.')
 finally:
  fixture.terminate(); fixture.wait(); server.shutdown()
