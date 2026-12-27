@@ -9,7 +9,7 @@
 | 저장 | Google Drive API, `drive.file` 권한 | 폰 `Drive.java`·`SyncCore.java`, 웹 `public/drive.js` |
 | 놓는 곳 | Vercel | `vercel.json` |
 
-서버에 저장하던 옛 버전(0.9)은 `server-version` 가지에 있습니다.
+서버에 저장하던 옛 버전(0.9)은 git 이력 `cf63f77`에 있습니다.
 
 ## 한 번만 하는 구글 등록
 [Google Cloud 콘솔](https://console.cloud.google.com)에서 합니다. 비밀 키는 만들거나 저장하지 않습니다. 결제 등록을 묻지 않는 범위만 씁니다.

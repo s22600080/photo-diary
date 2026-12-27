@@ -1,6 +1,6 @@
 # 구글 플레이에 올리기
 
-앱은 `com.mydiary.photolog`, 1.1(버전 코드 11). 그림은 `docs/store/`에 있다.
+앱은 `com.mydiary.photolog`, 버전은 `android/build.gradle`에 있다. 그림은 `docs/store/`에 있다.
 
 ## 올리기 전에 꼭 끝낼 것
 
