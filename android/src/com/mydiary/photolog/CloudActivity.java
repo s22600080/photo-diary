@@ -71,8 +71,8 @@ public class CloudActivity extends Screen {
         for (SyncCore.Upload u : Store.get(this).uploads(true)) ids.add(u.id);
         long ok = Cloud.prefs(this).getLong("ok", 0);
         String error = Cloud.prefs(this).getString("error", null);
-        status.setText(account + "\n" + (error != null ? "⚠ " + error : ids.isEmpty() ? "✓ 모두 올라갔어요" : "올릴 기록 " + ids.size() + "개")
-                + (ok == 0 ? "" : "\n마지막 동기화 " + new SimpleDateFormat("M월 d일 a h:mm", Locale.KOREA).format(new Date(ok))));
+        status.setText(getString(R.string.cloud_status, account, (error != null ? "⚠ " + error : ids.isEmpty() ? "✓ 모두 올라갔어요" : "올릴 기록 " + ids.size() + "개"),
+                (ok == 0 ? "" : "\n마지막 동기화 " + new SimpleDateFormat("M월 d일 a h:mm", Locale.KOREA).format(new Date(ok)))));
     }
 
     private void ask() {

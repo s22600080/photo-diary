@@ -15,6 +15,8 @@ import java.util.List;
 import org.json.JSONArray;
 
 /** 클라우드 설정과, 동기화가 쓰는 폰 쪽 자료. */
+// 계정 전환과 동기화 체크포인트는 다음 작업 전에 디스크에 확정해야 한다.
+@android.annotation.SuppressLint("ApplySharedPref")
 class Cloud implements SyncCore.Local {
     private final Context c;
     private final Store store;

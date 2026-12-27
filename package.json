@@ -4,6 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node test/backup.test.mjs && node test/drive.test.mjs && node --test test/look.test.mjs test/ui.test.mjs"
+    "test": "node test/backup.test.mjs && node test/drive.test.mjs && node --test test/look.test.mjs test/ui.test.mjs test/craft.test.mjs"
   }
 }

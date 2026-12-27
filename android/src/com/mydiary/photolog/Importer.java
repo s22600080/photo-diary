@@ -22,6 +22,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** 카메라로 새로 찍은 사진과 영상을 일기장에 넣는다. */
+// minSdk 26의 기존 EXIF 해석을 보존한다. 미디어 가져오기 회귀를 피하기 위한 호환성 예외.
+@android.annotation.SuppressLint("ExifInterface")
 class Importer {
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("p", 0); }
     static boolean isOn(Context c) { return prefs(c).getBoolean("on", true); }

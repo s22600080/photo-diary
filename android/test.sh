@@ -9,4 +9,7 @@ javac -nowarn -encoding UTF-8 -cp $L -d out-test $(find test -name '*.java') $S/
 node ../test/fake-drive.mjs 8790 & F=$!
 trap 'kill $F' EXIT
 sleep 1
-java -Djava.library.path=/usr/lib/x86_64-linux-gnu/jni:/usr/lib/jni -Dstdout.encoding=UTF-8 -Dhttp.proxyHost= -cp $L:out-test com.mydiary.photolog.SyncTest out-test/db
+# Debian/Ubuntu의 JNI 위치는 CPU 아키텍처마다 다르다 (CI x86_64, 로컬 ARM64).
+JNI=$(find /usr/lib -name libsqlitejdbc.so -print -quit)
+JNI_DIR=${JNI%/*}
+java -Djava.library.path=${JNI_DIR:-/usr/lib/jni}:/usr/lib/jni -Dstdout.encoding=UTF-8 -Dhttp.proxyHost= -cp $L:out-test com.mydiary.photolog.SyncTest out-test/db
