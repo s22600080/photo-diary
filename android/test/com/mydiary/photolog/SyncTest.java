@@ -3,10 +3,10 @@ import android.content.*; import java.io.*; import java.net.*; import java.util.
 /** 가짜 드라이브(test/fake-drive.mjs)에 폰 여러 대가 붙은 상황을 시험한다. */
 public class SyncTest {
   static class Phone implements SyncCore.Local {
-    final Store s; String mark="", dev=id(); Set<String> gone=new HashSet<>(); int sentFiles; Runnable during; boolean stop; int stopAfter=-1;
+    final Store s; String mark="", dev=id(), warning; Set<String> gone=new HashSet<>(); int sentFiles; Runnable during; boolean stop; int stopAfter=-1;
     Phone(String f) throws Exception { java.lang.reflect.Constructor<Store> k=Store.class.getDeclaredConstructor(Context.class); k.setAccessible(true); s=k.newInstance(new Context(f)); }
     public String device(){return dev;} public String mark(){return mark;} public void mark(String t){mark=t;}
-    public boolean seen(String f,String m){return s.seen(f,m);} public void saw(String f,String m){s.saw(f,m);} public void apply(JSONArray a) throws Exception {s.apply(a);}
+    public boolean seen(String f,String m){return s.seen(f,m);} public void saw(String f,String m){s.saw(f,m);} public void warn(String m){if(warning==null)warning=m;} public String warning(){return warning;} public void apply(JSONArray a) throws Exception {s.apply(a);}
     public void file(String f,String i,int k){s.file(f,i,k);} public List<String> doomed(){return s.doomed();} public void trashed(String f){s.trashed(f);}
     public List<String> pages(){return s.pages();} public SyncCore.Page page(String y) throws Exception {SyncCore.Page p=s.page(y); if(during!=null){Runnable r=during;during=null;r.run();} return p;}
     public void sent(SyncCore.Page p){s.sent(p);} public String log(String y){return s.log(y);} public void log(String y,String f){s.log(y,f);}
@@ -62,7 +62,7 @@ public class SyncTest {
     String q=id(); A.shoot(q,"content://m/5",true,T+9500); js("d.quota=[...d.files.values()].reduce((n,f)=>n+f.data.length,0)+20"); boolean full=false; try{SyncCore.run(A,g,true);}catch(Drive.Refused e){full=e.full()&&!e.later();} js("d.quota=Infinity"); SyncCore.run(A,g,true); ok(full&&A.e(q).up==7,"드라이브가 가득 차면 알리고, 비우면 이어서 올린다");
     // 사용자가 드라이브에서 직접 만진 경우
     js("[...d.files.values()].filter(f=>f.appProperties.device==='"+A.dev+"').forEach(f=>d.files.delete(f.id))"); A.s.edit(A.e(w).id,"text","파일을 지워도"); SyncCore.run(A,g,true); Phone E=new Phone(d+"/e.db"); SyncCore.run(E,g,true); ok(E.e(w).text.equals("파일을 지워도"),"글 파일을 지워도 다시 만들어진다");
-    js("[...d.files.values()].filter(f=>f.appProperties.device==='"+B.dev+"').forEach(f=>{f.data=Buffer.from('{\"entries\":[7,{\"id\":\"x\"},{\"id\":\""+w+"\",\"text\":5,\"text_at\":\"z\"}]');f.modifiedTime=new Date(d.last=d.last+1).toISOString()})"); SyncCore.run(A,g,true); js("[...d.files.values()].filter(f=>f.appProperties.device==='"+B.dev+"').forEach(f=>{f.data=Buffer.from('{\"entries\":[7,{\"id\":\"x\"},{\"id\":\""+w+"\",\"text\":5,\"text_at\":\"z\"}]}');f.modifiedTime=new Date(d.last=d.last+1).toISOString()})"); SyncCore.run(A,g,true); ok(A.e(w).text.equals("파일을 지워도"),"글 파일이 망가져도 멈추지 않는다");
+    js("[...d.files.values()].filter(f=>f.appProperties.device==='"+B.dev+"').forEach(f=>{f.data=Buffer.from('{\"entries\":[7,{\"id\":\"x\"},{\"id\":\""+w+"\",\"text\":5,\"text_at\":\"z\"}]');f.modifiedTime=new Date(d.last=d.last+1).toISOString()})"); SyncCore.run(A,g,true); ok(A.warning!=null&&A.warning.contains("손상"),"손상된 원격 기록을 건너뛰었다고 알린다"); js("[...d.files.values()].filter(f=>f.appProperties.device==='"+B.dev+"').forEach(f=>{f.data=Buffer.from('{\"entries\":[7,{\"id\":\"x\"},{\"id\":\""+w+"\",\"text\":5,\"text_at\":\"z\"}]}');f.modifiedTime=new Date(d.last=d.last+1).toISOString()})"); SyncCore.run(A,g,true); ok(A.e(w).text.equals("파일을 지워도"),"글 파일이 망가져도 멈추지 않는다");
     // 다른 계정
     A.s.forgetCloud(); A.mark=""; A.dev=id(); js("d.files.clear()"); SyncCore.run(A,g,true); ok(A.e(p).up==3&&count("f.appProperties.diary==='photo'")==A.s.query("uri NOT LIKE 'cloud:%' AND uuid<>'"+x+"'","_id").size(),"다른 계정으로 바꾸면 처음부터 다시 올린다");
     System.out.println("모두 통과");
