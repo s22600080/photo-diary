@@ -19,6 +19,7 @@ import org.json.JSONObject;
 class SyncCore {
     static final int THUMB = 1, PHOTO = 2, VIDEO = 4;
     static final long MAX_VIDEO = 95L << 20;
+    static final long MAX_BUFFERED_MEDIA = 8L << 20;
     private static final long OVERLAP = 10 * 60000; // 드라이브 검색에 늦게 나타나는 파일을 놓치지 않게 조금 겹쳐 받는다
 
     static class Upload { String id; int kind; long taken; }
@@ -72,12 +73,18 @@ class SyncCore {
             Body b;
             try { b = local.open(u); } catch (Gone g) { local.uploaded(u.id, u.kind); continue; }
             if (b == null) continue;
+            if (b.in == null || b.type == null || b.length < 0) {
+                local.warn("사진 파일 정보를 읽지 못해 업로드를 보류했어요. 원본 파일을 확인한 뒤 다시 동기화해 주세요.");
+                continue;
+            }
             try {
                 if (u.kind == VIDEO && b.length > MAX_VIDEO) { local.uploaded(u.id, u.kind); continue; }
                 SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd HH.mm.ss", Locale.US);
                 String name = f.format(new Date(u.taken)) + (u.kind == THUMB ? " 작게" : "") + (u.kind == VIDEO ? ".mp4" : ".jpg");
                 JSONObject props = new JSONObject().put("diary", name(u.kind)).put("entry", u.id);
-                String id = u.kind == VIDEO ? drive.stream(name, b.type, props, b.in, b.length) : drive.create(name, b.type, props, all(b));
+                String id = u.kind == VIDEO || b.length > MAX_BUFFERED_MEDIA
+                        ? drive.stream(name, b.type, props, b.in, b.length)
+                        : drive.create(name, b.type, props, all(b));
                 local.file(id, u.id, u.kind);
             } finally { b.in.close(); }
         }
