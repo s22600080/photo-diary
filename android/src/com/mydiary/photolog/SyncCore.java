@@ -33,6 +33,9 @@ class SyncCore {
         void mark(String time);
         boolean seen(String file, String md5);
         void saw(String file, String md5);
+        /** 비동기 동기화는 가능한 작업을 계속하되, 손상된 원격 자료를 사용자에게 알린다. */
+        default void warn(String message) { }
+        default String warning() { return null; }
         void apply(JSONArray entries) throws Exception;
         /** 드라이브에 있는 사진 */
         void file(String file, String id, int kind);
@@ -87,6 +90,15 @@ class SyncCore {
         return out;
     }
 
+    static JSONArray parseLog(Local local, byte[] data) {
+        try {
+            return new JSONObject(new String(data, java.nio.charset.StandardCharsets.UTF_8)).getJSONArray("entries");
+        } catch (org.json.JSONException broken) {
+            local.warn("드라이브의 기록 파일 하나를 읽지 못해 건너뛰었어요. 원본은 드라이브에 그대로 남아 있어요. JSON 파일을 복구하면 다시 가져올 수 있어요.");
+            return new JSONArray();
+        }
+    }
+
     private static void pull(Local local, Drive drive) throws Exception {
         String last = local.mark();
         for (JSONObject f : drive.changed(back(last))) {
@@ -96,10 +108,7 @@ class SyncCore {
             if (what.equals("log")) {
                 if (p.optString("device").equals(local.device())) local.log(p.optString("year"), id);
                 else if (!local.seen(id, md5)) {
-                    JSONArray entries;
-                    try { entries = new JSONObject(new String(drive.read(id), "UTF-8")).getJSONArray("entries"); }
-                    catch (org.json.JSONException broken) { entries = new JSONArray(); } // 사람이 드라이브에서 고쳐 깨진 파일은 건너뛴다
-                    local.apply(entries);
+                    local.apply(parseLog(local, drive.read(id)));
                     local.saw(id, md5);
                 }
             } else if (kind(what) != 0 && p.optString("entry").matches("[0-9a-f]{32}")) local.file(id, p.getString("entry"), kind(what));

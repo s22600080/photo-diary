@@ -45,6 +45,7 @@ public class SyncJob extends JobService {
                     if (drive != null) {
                         Importer.fillKeys(SyncJob.this);
                         SyncCore.run(local, drive, Cloud.unmetered(SyncJob.this));
+                        error = local.warning();
                         Cloud.prefs(SyncJob.this).edit().putLong("ok", System.currentTimeMillis()).apply();
                     }
                 } catch (Drive.Refused e) {
@@ -63,7 +64,7 @@ public class SyncJob extends JobService {
                 current = null;
                 if (!local.stop) jobFinished(params, retry);
                 if (more && !retry) schedule(SyncJob.this); // 멈춘 사이에 들어온 요청도 이어서 한다
-                else if (error == null && !local.stop) {
+                else if (!retry && !local.stop) {
                     if (!Store.get(SyncJob.this).uploads(true).isEmpty() && !Cloud.unmetered(SyncJob.this))
                         post(SyncJob.this, WIFI, JobInfo.NETWORK_TYPE_UNMETERED); // 남은 영상은 와이파이에서
                 }
