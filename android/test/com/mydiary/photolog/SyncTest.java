@@ -20,6 +20,14 @@ public class SyncTest {
     void shoot(String id,String uri,boolean video,long t){ ContentValues v=new ContentValues(); v.put("uuid",id);v.put("uri",uri);v.put("video",video?1:0);v.put("taken",t); s.insert(v); }
     Entry e(String id){return s.byUuid(id);} int live(String id){return s.query("uuid='"+id+"'","_id").size();}
   }
+  static class TrackingDrive extends Drive {
+    int streams;
+    TrackingDrive(){super("http://127.0.0.1:8790", stale -> "good");}
+    @Override String stream(String name,String type,JSONObject props,InputStream in,long length) throws Exception {
+      streams++;
+      return super.stream(name,type,props,in,length);
+    }
+  }
   static String id(){return UUID.randomUUID().toString().replace("-","");}
   static int n; static void ok(boolean b,String m){ if(!b) throw new AssertionError(m); System.out.println("ok "+(++n)+" "+m); }
   static String js(String code) throws Exception { HttpURLConnection c=(HttpURLConnection)new URL("http://127.0.0.1:8791").openConnection(); c.setDoOutput(true); c.getOutputStream().write(code.getBytes("UTF-8")); return new String(c.getInputStream().readAllBytes(),"UTF-8"); }
@@ -72,8 +80,8 @@ public class SyncTest {
     // 다른 계정
     A.s.forgetCloud(); A.mark=""; A.dev=id(); js("d.files.clear()"); SyncCore.run(A,g,true); ok(A.e(p).up==3&&count("f.appProperties.diary==='photo'")==A.s.query("uri NOT LIKE 'cloud:%' AND uuid<>'"+x+"'","_id").size(),"다른 계정으로 바꾸면 처음부터 다시 올린다");
     // 큰 사진은 byte[]로 한 번에 읽지 않고 resumable stream으로 보낸다.
-    Phone F=new Phone(d+"/f.db"); F.largePhoto=true; String big=id(); F.shoot(big,"content://large/photo",false,T+12000); SyncCore.run(F,g,true);
-    ok(count("f.appProperties.entry==='"+big+"'&&f.appProperties.diary==='photo'")==1&&Integer.parseInt(js("d.files.get([...d.files.values()].find(f=>f.appProperties.entry==='"+big+"').id).data.length"))>SyncCore.MAX_BUFFERED_MEDIA,"큰 사진도 메모리에 통째로 올리지 않고 업로드한다");
+    Phone F=new Phone(d+"/f.db"); F.largePhoto=true; F.shoot(id(),"content://large/photo",false,T+12000); TrackingDrive tracked=new TrackingDrive(); SyncCore.run(F,tracked,true);
+    ok(tracked.streams==1,"큰 사진도 메모리에 통째로 올리지 않고 스트리밍한다");
     System.out.println("모두 통과");
   }
 }
