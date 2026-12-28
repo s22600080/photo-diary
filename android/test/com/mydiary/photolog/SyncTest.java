@@ -3,7 +3,7 @@ import android.content.*; import java.io.*; import java.net.*; import java.util.
 /** 가짜 드라이브(test/fake-drive.mjs)에 폰 여러 대가 붙은 상황을 시험한다. */
 public class SyncTest {
   static class Phone implements SyncCore.Local {
-    final Store s; String mark="", dev=id(), warning; Set<String> gone=new HashSet<>(); int sentFiles; Runnable during; boolean stop; int stopAfter=-1;
+    final Store s; String mark="", dev=id(), warning; Set<String> gone=new HashSet<>(); int sentFiles; Runnable during; boolean stop, largePhoto; int stopAfter=-1;
     Phone(String f) throws Exception { java.lang.reflect.Constructor<Store> k=Store.class.getDeclaredConstructor(Context.class); k.setAccessible(true); s=k.newInstance(new Context(f)); }
     public String device(){return dev;} public String mark(){return mark;} public void mark(String t){mark=t;}
     public boolean seen(String f,String m){return s.seen(f,m);} public void saw(String f,String m){s.saw(f,m);} public void warn(String m){if(warning==null)warning=m;} public String warning(){return warning;} public void apply(JSONArray a) throws Exception {s.apply(a);}
@@ -11,9 +11,22 @@ public class SyncTest {
     public List<String> pages(){return s.pages();} public SyncCore.Page page(String y) throws Exception {SyncCore.Page p=s.page(y); if(during!=null){Runnable r=during;during=null;r.run();} return p;}
     public void sent(SyncCore.Page p){s.sent(p);} public String log(String y){return s.log(y);} public void log(String y,String f){s.log(y,f);}
     public List<SyncCore.Upload> uploads(boolean v){return s.uploads(v);} public void uploaded(String i,int k){s.uploaded(i,k);} public boolean stopped(){return stop||stopAfter>=0&&sentFiles>=stopAfter;}
-    public SyncCore.Body open(SyncCore.Upload u) throws Exception { if(gone.contains(u.id)) throw new SyncCore.Gone(); SyncCore.Body b=new SyncCore.Body(); byte[] x=(u.id+u.kind).getBytes(); b.in=new ByteArrayInputStream(x); b.length=x.length; b.type=u.kind==4?"video/mp4":"image/jpeg"; sentFiles++; return b; }
+    public SyncCore.Body open(SyncCore.Upload u) throws Exception {
+      if(gone.contains(u.id)) throw new SyncCore.Gone();
+      SyncCore.Body b=new SyncCore.Body();
+      byte[] x=u.kind==SyncCore.PHOTO&&largePhoto?new byte[(int)SyncCore.MAX_BUFFERED_MEDIA+1]:(u.id+u.kind).getBytes();
+      b.in=new ByteArrayInputStream(x); b.length=x.length; b.type=u.kind==4?"video/mp4":"image/jpeg"; sentFiles++; return b;
+    }
     void shoot(String id,String uri,boolean video,long t){ ContentValues v=new ContentValues(); v.put("uuid",id);v.put("uri",uri);v.put("video",video?1:0);v.put("taken",t); s.insert(v); }
     Entry e(String id){return s.byUuid(id);} int live(String id){return s.query("uuid='"+id+"'","_id").size();}
+  }
+  static class TrackingDrive extends Drive {
+    int streams;
+    TrackingDrive(){super("http://127.0.0.1:8790", stale -> "good");}
+    @Override String stream(String name,String type,JSONObject props,InputStream in,long length) throws Exception {
+      streams++;
+      return super.stream(name,type,props,in,length);
+    }
   }
   static String id(){return UUID.randomUUID().toString().replace("-","");}
   static int n; static void ok(boolean b,String m){ if(!b) throw new AssertionError(m); System.out.println("ok "+(++n)+" "+m); }
@@ -66,6 +79,9 @@ public class SyncTest {
     js("[...d.files.values()].filter(f=>f.appProperties.device==='"+B.dev+"').forEach(f=>{f.data=Buffer.from('{\"entries\":[7,{\"id\":\"x\"},{\"id\":\""+w+"\",\"text\":5,\"text_at\":\"z\"}]}');f.modifiedTime=new Date(d.last=d.last+1).toISOString()})"); SyncCore.run(A,g,true); ok(A.e(w).text.equals("파일을 지워도"),"잘못된 기록 항목이 있어도 동기화가 멈추지 않는다");
     // 다른 계정
     A.s.forgetCloud(); A.mark=""; A.dev=id(); js("d.files.clear()"); SyncCore.run(A,g,true); ok(A.e(p).up==3&&count("f.appProperties.diary==='photo'")==A.s.query("uri NOT LIKE 'cloud:%' AND uuid<>'"+x+"'","_id").size(),"다른 계정으로 바꾸면 처음부터 다시 올린다");
+    // 큰 사진은 byte[]로 한 번에 읽지 않고 resumable stream으로 보낸다.
+    Phone F=new Phone(d+"/f.db"); F.largePhoto=true; F.shoot(id(),"content://large/photo",false,T+12000); TrackingDrive tracked=new TrackingDrive(); SyncCore.run(F,tracked,true);
+    ok(tracked.streams==1,"큰 사진도 메모리에 통째로 올리지 않고 스트리밍한다");
     System.out.println("모두 통과");
   }
 }

@@ -136,7 +136,7 @@ class Drive {
     }
     void write(String id, String type, byte[] data) throws Exception { json("PATCH", "/upload/drive/v3/files/" + enc(id) + "?uploadType=media&fields=id", type, data); }
 
-    /** 큰 파일(영상). 보낼 자리를 먼저 받고 거기에 흘려보낸다. */
+    /** 큰 사진과 영상. 보낼 자리를 먼저 받고 파일을 메모리에 통째로 올리지 않고 흘려보낸다. */
     String stream(String name, String type, JSONObject props, InputStream in, long length) throws Exception {
         HttpURLConnection c = call("POST", "/upload/drive/v3/files?uploadType=resumable&fields=id", "application/json; charset=UTF-8",
                 new String[]{"X-Upload-Content-Type", type, "X-Upload-Content-Length", String.valueOf(length)}, meta(name, type, props).getBytes("UTF-8"));
