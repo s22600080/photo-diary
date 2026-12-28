@@ -90,6 +90,15 @@ class SyncCore {
         return out;
     }
 
+    static JSONArray parseLog(Local local, byte[] data) {
+        try {
+            return new JSONObject(new String(data, java.nio.charset.StandardCharsets.UTF_8)).getJSONArray("entries");
+        } catch (org.json.JSONException broken) {
+            local.warn("드라이브의 기록 파일 하나를 읽지 못해 건너뛰었어요. 원본은 드라이브에 그대로 남아 있어요. JSON 파일을 복구하면 다시 가져올 수 있어요.");
+            return new JSONArray();
+        }
+    }
+
     private static void pull(Local local, Drive drive) throws Exception {
         String last = local.mark();
         for (JSONObject f : drive.changed(back(last))) {
@@ -99,13 +108,7 @@ class SyncCore {
             if (what.equals("log")) {
                 if (p.optString("device").equals(local.device())) local.log(p.optString("year"), id);
                 else if (!local.seen(id, md5)) {
-                    JSONArray entries;
-                    try { entries = new JSONObject(new String(drive.read(id), "UTF-8")).getJSONArray("entries"); }
-                    catch (org.json.JSONException broken) {
-                        entries = new JSONArray();
-                        local.warn("드라이브의 기록 파일 하나를 읽지 못해 건너뛰었어요. 원본은 드라이브에 그대로 남아 있어요. JSON 파일을 복구하면 다시 가져올 수 있어요.");
-                    }
-                    local.apply(entries);
+                    local.apply(parseLog(local, drive.read(id)));
                     local.saw(id, md5);
                 }
             } else if (kind(what) != 0 && p.optString("entry").matches("[0-9a-f]{32}")) local.file(id, p.getString("entry"), kind(what));
