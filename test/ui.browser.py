@@ -106,6 +106,31 @@ try:
    expect(persona_page.locator('.card')).to_have_count(1)
    persona_page.locator('#q').fill('없는기억')
    assert persona_page.locator('.empty-state').is_visible()
+   persona_page.locator('#q').fill('')
+   # Different personas exercise different real archive behaviors.
+   if i % 4 == 0:
+    mood=persona_page.locator('#qmood button').first
+    mood.click()
+    expect(persona_page.locator('.card')).to_have_count(2)
+    mood.click()
+    expect(persona_page.locator('.card')).to_have_count(4)
+   elif i % 4 == 1:
+    todo=persona_page.locator('#todo')
+    todo.click()
+    expect(persona_page.locator('.card')).to_have_count(1)
+    todo.click()
+    expect(persona_page.locator('.card')).to_have_count(4)
+   elif i % 4 == 2:
+    text=persona_page.locator('.card textarea').first
+    text.fill(f'P{i:02d} 합성 기록 수정')
+    persona_page.locator('#q').focus()
+    persona_page.wait_for_timeout(1700)
+    assert '저장' in persona_page.locator('#sync-text').inner_text()
+   else:
+    persona_page.locator('.pic').first.click()
+    persona_page.locator('#play').wait_for(state='visible')
+    persona_page.keyboard.press('Escape')
+    persona_page.wait_for_timeout(150)
    assert persona_page.evaluate('document.documentElement.scrollWidth<=innerWidth'),f'P{i:02d} overflow {width}'
    assert not persona_errors,(i,persona_errors)
    persona_context.close()
