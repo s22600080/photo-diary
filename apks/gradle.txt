@@ -1,0 +1,132 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :preBuild UP-TO-DATE
+> Task :preDebugBuild UP-TO-DATE
+> Task :mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :generateDebugBuildConfig
+> Task :javaPreCompileDebug
+> Task :checkDebugAarMetadata
+> Task :processDebugNavigationResources
+> Task :generateDebugResValues
+> Task :compileDebugNavigationResources
+> Task :mapDebugSourceSetPaths
+> Task :generateDebugResources
+> Task :packageDebugResources
+> Task :createDebugCompatibleScreenManifests
+> Task :extractDeepLinksDebug
+> Task :mergeDebugResources
+> Task :parseDebugLocalResources
+> Task :processDebugMainManifest
+> Task :processDebugManifest
+> Task :mergeDebugShaders
+> Task :compileDebugShaders NO-SOURCE
+> Task :generateDebugAssets UP-TO-DATE
+> Task :mergeDebugAssets
+> Task :compressDebugAssets
+> Task :processDebugManifestForPackage
+> Task :desugarDebugFileDependencies
+> Task :processDebugJavaRes NO-SOURCE
+> Task :mergeDebugJniLibFolders
+> Task :checkDebugDuplicateClasses
+> Task :mergeDebugNativeLibs NO-SOURCE
+> Task :processDebugResources
+> Task :mergeDebugJavaResource
+> Task :mergeExtDexDebug
+
+> Task :compileDebugJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :dexBuilderDebug
+> Task :mergeDebugGlobalSynthetics
+> Task :mergeLibDexDebug
+> Task :stripDebugDebugSymbols NO-SOURCE
+> Task :mergeProjectDexDebug
+> Task :validateSigningDebug
+> Task :writeDebugAppMetadata
+> Task :writeDebugSigningConfigVersions
+> Task :preReleaseBuild UP-TO-DATE
+> Task :mergeReleaseJniLibFolders
+> Task :mergeReleaseNativeLibs NO-SOURCE
+> Task :stripReleaseDebugSymbols NO-SOURCE
+> Task :extractReleaseNativeSymbolTables NO-SOURCE
+> Task :mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :generateReleaseBuildConfig
+> Task :checkReleaseDuplicateClasses
+> Task :javaPreCompileRelease
+> Task :checkReleaseAarMetadata
+> Task :processReleaseNavigationResources
+> Task :compileReleaseNavigationResources
+> Task :generateReleaseResValues
+> Task :mapReleaseSourceSetPaths
+> Task :generateReleaseResources
+> Task :packageDebug
+> Task :createDebugApkListingFileRedirect
+> Task :assembleDebug
+> Task :packageReleaseResources
+> Task :createReleaseCompatibleScreenManifests
+> Task :extractDeepLinksRelease
+> Task :processReleaseMainManifest
+> Task :processReleaseManifest
+> Task :parseReleaseLocalResources
+> Task :processReleaseManifestForPackage
+> Task :mergeReleaseArtProfile
+> Task :extractProguardFiles
+> Task :processReleaseJavaRes NO-SOURCE
+> Task :mergeReleaseStartupProfile
+> Task :mergeReleaseShaders
+> Task :compileReleaseShaders NO-SOURCE
+> Task :generateReleaseAssets UP-TO-DATE
+> Task :mergeReleaseAssets
+> Task :compressReleaseAssets
+> Task :extractReleaseVersionControlInfo
+> Task :mergeReleaseResources
+> Task :collectReleaseDependencies
+> Task :mergeReleaseJavaResource
+> Task :sdkReleaseDependencyData
+> Task :writeReleaseAppMetadata
+> Task :writeReleaseSigningConfigVersions
+> Task :configureReleaseDependencies
+> Task :preReleaseUnitTestBuild UP-TO-DATE
+> Task :parseReleaseIntegrityConfig
+> Task :processReleaseResources
+
+> Task :compileReleaseJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :mergeReleaseGeneratedProguardFiles
+> Task :expandReleaseArtProfileWildcards
+> Task :generateReleaseLintVitalReportModel
+> Task :generateReleaseLintReportModel
+> Task :bundleReleaseClassesToCompileJar
+> Task :generateReleaseUnitTestLintModel
+> Task :lintVitalAnalyzeRelease
+> Task :lintVitalReportRelease SKIPPED
+> Task :lintVitalRelease SKIPPED
+> Task :minifyReleaseWithR8
+> Task :buildReleasePreBundle
+> Task :convertShrunkResourcesToBinaryRelease
+> Task :compileReleaseArtProfile
+> Task :optimizeReleaseResources
+> Task :packageRelease
+> Task :createReleaseApkListingFileRedirect
+> Task :assembleRelease
+> Task :packageReleaseBundle
+> Task :signReleaseBundle
+> Task :produceReleaseBundleIdeListingFile
+> Task :createReleaseBundleListingFileRedirect
+> Task :bundleRelease
+> Task :lintAnalyzeRelease
+> Task :lintAnalyzeReleaseUnitTest
+
+> Task :lintReportRelease
+Wrote HTML report to file:///home/runner/work/photo-diary/photo-diary/android/build/reports/lint-results-release.html
+
+> Task :lintRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798700302864.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/photo-diary/photo-diary/android/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 38s
+91 actionable tasks: 91 executed
