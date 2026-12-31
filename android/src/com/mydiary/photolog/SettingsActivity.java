@@ -46,6 +46,8 @@ public class SettingsActivity extends Screen {
         box.addView(title);
         row("구글 드라이브 저장", Cloud.account(this) == null ? "연결 안 됨. 지금은 이 폰에만 저장돼요" : Cloud.account(this)).setOnClickListener(v -> startActivity(new Intent(this, CloudActivity.class)));
         row("담을 앨범", "갤러리에서 일기에 담을 앨범을 골라요").setOnClickListener(v -> startActivity(new Intent(this, AlbumsActivity.class)));
+        Switch location = toggle("사진 위치 함께 저장", "기본 꺼짐. 켜면 새로 가져오는 사진·영상의 GPS 좌표도 일기와 Drive에 저장해 장소 이름을 찾아요. 이미 저장한 위치에는 영향을 주지 않아요.", prefs.getBoolean("location_on", false));
+        location.setOnCheckedChangeListener((b, on) -> prefs.edit().putBoolean("location_on", on).apply());
         row("지난 사진 가져오기", "예전에 찍은 사진으로 달력을 채워요").setOnClickListener(v -> past(this));
 
         Switch lock = toggle("일기 잠그기", "휴대폰의 지문이나 비밀번호로 열어요", lockOn(this));
