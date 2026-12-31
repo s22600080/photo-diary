@@ -209,6 +209,7 @@ public class MainActivity extends Screen {
         if (Build.VERSION.SDK_INT >= 33) {
             need.add("android.permission.READ_MEDIA_IMAGES");
             need.add("android.permission.READ_MEDIA_VIDEO");
+            if (Build.VERSION.SDK_INT >= 34) need.add("android.permission.READ_MEDIA_VISUAL_USER_SELECTED");
         } else need.add("android.permission.READ_EXTERNAL_STORAGE");
         requestPermissions(need.toArray(new String[0]), 1);
     }
