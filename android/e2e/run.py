@@ -116,7 +116,9 @@ def _():
     sh(f'am force-stop {PKG}'); start(); time.sleep(2)
     if find('사진 접근 허용하기'): raise AssertionError('선택한 사진 접근 권한을 허용 상태로 인식하지 못했다')
     sh(f'pm grant {PKG} android.permission.READ_MEDIA_IMAGES; pm grant {PKG} android.permission.READ_MEDIA_VIDEO; pm grant {PKG} android.permission.READ_MEDIA_VISUAL_USER_SELECTED')
-    sh(f'am force-stop {PKG}'); start(); wait('^달력
+    sh(f'am force-stop {PKG}'); start(); wait('^달력$')
+@check('오늘 찍은 사진이 저절로 담긴다')
+def _():
     wait('오후 1:05', 30); shot('03-today')
 @check('지난 사진을 가져온다')
 def _():
