@@ -103,7 +103,11 @@ def _():
     wait('사진과 영상을 일기에 담을까요?')
     if not find('GPS 위치는 기본으로 읽지 않으며'): raise AssertionError('위치 기본값 안내가 없다')
     if not find('선택한 앨범의 사진과 영상'): raise AssertionError('자동 수집 범위 안내가 없다')
-    shot('02-disclosure'); tap('^계속
+    shot('02-disclosure'); tap('^계속$'); shot('03-ask'); tap(r'^Allow all$|^Allow$|^모두 허용$')
+    if find(r'^Allow$'): tap(r'^Allow$')
+    sdk = int(sh('getprop ro.build.version.sdk').strip() or '0')
+    if sdk >= 29 and sh(f'pm check-permission android.permission.ACCESS_MEDIA_LOCATION {PKG}').strip() != 'denied':
+        raise AssertionError('위치 저장을 켜지 않았는데 위치 권한을 요청했다')
 @check('Android 14 이상에서 선택한 사진 접근도 인식한다')
 def _():
     sdk = int(sh('getprop ro.build.version.sdk').strip() or '0')
