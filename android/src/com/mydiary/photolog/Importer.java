@@ -145,6 +145,8 @@ class Importer {
     }
 
     private static double[] location(Context c, Uri uri, boolean video) {
+        // GPS 위치는 민감 정보이므로 사용자가 설정에서 명시적으로 켠 경우에만 읽는다.
+        if (!prefs(c).getBoolean("location_on", false)) return null;
         try {
             if (video) {
                 MediaMetadataRetriever r = new MediaMetadataRetriever();
