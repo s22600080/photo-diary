@@ -31,6 +31,8 @@ class Importer {
     static volatile Runnable onBatch;
 
     static boolean allowed(Context c) {
+        if (Build.VERSION.SDK_INT >= 34 &&
+                c.checkSelfPermission("android.permission.READ_MEDIA_VISUAL_USER_SELECTED") == PackageManager.PERMISSION_GRANTED) return true;
         String p = Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_IMAGES" : Manifest.permission.READ_EXTERNAL_STORAGE;
         return c.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED;
     }
