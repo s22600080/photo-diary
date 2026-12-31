@@ -127,7 +127,7 @@ public class MainActivity extends Screen {
         hint.setLineSpacing(0, 1.25f);
         hint.setPadding(0, Ui.dp(this, 10), 0, 0);
         top.addView(hint);
-        permit = Ui.pill(this, "사진 접근 ‘모두 허용’ 하기");
+        permit = Ui.pill(this, "사진 접근 허용하기");
         permit.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (!Importer.prefs(MainActivity.this).getBoolean("asked", false)) ask();
