@@ -1,5 +1,6 @@
 package com.mydiary.photolog;
 
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.database.ContentObserver;
 import android.net.Uri;
@@ -126,7 +127,7 @@ public class MainActivity extends Screen {
         hint.setLineSpacing(0, 1.25f);
         hint.setPadding(0, Ui.dp(this, 10), 0, 0);
         top.addView(hint);
-        permit = Ui.pill(this, "사진 접근 ‘모두 허용’ 하기");
+        permit = Ui.pill(this, "사진 접근 허용하기");
         permit.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (!Importer.prefs(MainActivity.this).getBoolean("asked", false)) ask();
@@ -194,13 +195,22 @@ public class MainActivity extends Screen {
     }
 
     private void ask() {
+        new AlertDialog.Builder(this)
+                .setTitle("사진과 영상을 일기에 담을까요?")
+                .setMessage("사진 접근을 허용하면 선택한 앨범의 사진과 영상을 자동으로 일기에 추가해요. 기본값은 스크린샷·다운로드·일부 메신저 앨범을 뺀 나머지 앨범이에요. 담을 앨범은 설정에서 바꿀 수 있고, 구글 드라이브를 연결하면 기록과 미디어가 내 드라이브로 올라가요. 사진의 GPS 위치는 기본으로 읽지 않으며, 원할 때 설정에서 따로 켤 수 있어요.")
+                .setPositiveButton("계속", (dialog, which) -> requestMediaAccess())
+                .setNegativeButton("나중에", null)
+                .show();
+    }
+
+    private void requestMediaAccess() {
         Importer.prefs(this).edit().putBoolean("asked", true).apply();
         List<String> need = new ArrayList<String>();
         if (Build.VERSION.SDK_INT >= 33) {
             need.add("android.permission.READ_MEDIA_IMAGES");
             need.add("android.permission.READ_MEDIA_VIDEO");
+            if (Build.VERSION.SDK_INT >= 34) need.add("android.permission.READ_MEDIA_VISUAL_USER_SELECTED");
         } else need.add("android.permission.READ_EXTERNAL_STORAGE");
-        if (Build.VERSION.SDK_INT >= 29) need.add("android.permission.ACCESS_MEDIA_LOCATION");
         requestPermissions(need.toArray(new String[0]), 1);
     }
 

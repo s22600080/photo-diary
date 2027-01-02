@@ -31,6 +31,8 @@ class Importer {
     static volatile Runnable onBatch;
 
     static boolean allowed(Context c) {
+        if (Build.VERSION.SDK_INT >= 34 &&
+                c.checkSelfPermission("android.permission.READ_MEDIA_VISUAL_USER_SELECTED") == PackageManager.PERMISSION_GRANTED) return true;
         String p = Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_IMAGES" : Manifest.permission.READ_EXTERNAL_STORAGE;
         return c.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED;
     }
@@ -145,6 +147,8 @@ class Importer {
     }
 
     private static double[] location(Context c, Uri uri, boolean video) {
+        // GPS 위치는 민감 정보이므로 사용자가 설정에서 명시적으로 켠 경우에만 읽는다.
+        if (!prefs(c).getBoolean("location_on", false)) return null;
         try {
             if (video) {
                 MediaMetadataRetriever r = new MediaMetadataRetriever();

@@ -95,12 +95,28 @@ sh('mkdir -p /sdcard/DCIM/Camera'); adb('push', '-a', '/tmp/photos/.', '/sdcard/
 scan_and_wait(pushed, day_start)
 print(adb('install', '-r', apk)); sh('logcat -c')
 
-@check('처음에는 이유를 먼저 말하고 권한을 묻는다')
+@check('사진·영상 수집 범위와 위치 기본값을 설명한 뒤 권한을 묻는다')
 def _():
     start(); wait('사진 접근 허용하기'); shot('01-first')
     if 'permissioncontroller' in focus(): raise AssertionError('묻지도 않았는데 권한 창이 떴다')
-    tap('사진 접근 허용하기'); shot('02-ask'); tap(r'^Allow all$|^Allow$|^모두 허용$')
+    tap('사진 접근 허용하기')
+    wait('사진과 영상을 일기에 담을까요?')
+    if not find('GPS 위치는 기본으로 읽지 않으며'): raise AssertionError('위치 기본값 안내가 없다')
+    if not find('선택한 앨범의 사진과 영상'): raise AssertionError('자동 수집 범위 안내가 없다')
+    shot('02-disclosure'); tap('^계속$'); shot('03-ask'); tap(r'^Allow all$|^Allow$|^모두 허용$')
     if find(r'^Allow$'): tap(r'^Allow$')
+    sdk = int(sh('getprop ro.build.version.sdk').strip() or '0')
+    if sdk >= 29 and sh(f'pm check-permission android.permission.ACCESS_MEDIA_LOCATION {PKG}').strip() != 'denied':
+        raise AssertionError('위치 저장을 켜지 않았는데 위치 권한을 요청했다')
+@check('Android 14 이상에서 선택한 사진 접근도 인식한다')
+def _():
+    sdk = int(sh('getprop ro.build.version.sdk').strip() or '0')
+    if sdk < 34: return 'API 34 미만이라 건너뜀'
+    sh(f'pm revoke {PKG} android.permission.READ_MEDIA_IMAGES; pm revoke {PKG} android.permission.READ_MEDIA_VIDEO; pm grant {PKG} android.permission.READ_MEDIA_VISUAL_USER_SELECTED')
+    sh(f'am force-stop {PKG}'); start(); time.sleep(2)
+    if find('사진 접근 허용하기'): raise AssertionError('선택한 사진 접근 권한을 허용 상태로 인식하지 못했다')
+    sh(f'pm grant {PKG} android.permission.READ_MEDIA_IMAGES; pm grant {PKG} android.permission.READ_MEDIA_VIDEO; pm grant {PKG} android.permission.READ_MEDIA_VISUAL_USER_SELECTED')
+    sh(f'am force-stop {PKG}'); start(); wait('^달력$')
 @check('오늘 찍은 사진이 저절로 담긴다')
 def _():
     wait('오후 1:05', 30); shot('03-today')

@@ -85,6 +85,56 @@ try:
    page.evaluate('document.documentElement.style.fontSize="150%"')
    for width in [320,375,768,1440]:
     page.set_viewport_size({'width':width,'height':900}); craft_check(page,name+str(width))
+  # Fifty isolated persona contexts against the synthetic Drive fixture.
+  # Each context varies viewport, theme and motion preference and verifies
+  # archive rendering, search and a safe no-result state without real accounts.
+  for i in range(1,51):
+   width=[320,375,390,768,1024,1440][(i-1)%6]
+   persona_context=browser.new_context(viewport={'width':width,'height':900},
+       color_scheme='dark' if i%2 else 'light',
+       reduced_motion='reduce' if i%3==0 else 'no-preference')
+   persona_context.route('https://accounts.google.com/**',lambda r:r.fulfill(status=200,body=''))
+   persona_context.route('https://www.googleapis.com/**',proxy)
+   persona_page=persona_context.new_page()
+   persona_errors=[]
+   persona_page.on('pageerror',lambda e:persona_errors.append(str(e)))
+   persona_page.add_init_script("sessionStorage.setItem('pass',JSON.stringify({token:'good',until:Date.now()+3600000}))")
+   persona_page.goto('http://127.0.0.1:8797')
+   persona_page.locator('.card').first.wait_for()
+   expect(persona_page.locator('.card')).to_have_count(4)
+   persona_page.locator('#q').fill('카페')
+   expect(persona_page.locator('.card')).to_have_count(1)
+   persona_page.locator('#q').fill('없는기억')
+   assert persona_page.locator('.empty-state').is_visible()
+   persona_page.locator('#q').fill('')
+   # Different personas exercise different real archive behaviors.
+   if i % 4 == 0:
+    mood=persona_page.locator('#qmood button').first
+    mood.click()
+    expect(persona_page.locator('.card')).to_have_count(2)
+    mood.click()
+    expect(persona_page.locator('.card')).to_have_count(4)
+   elif i % 4 == 1:
+    todo=persona_page.locator('#todo')
+    todo.click()
+    expect(persona_page.locator('.card')).to_have_count(1)
+    todo.click()
+    expect(persona_page.locator('.card')).to_have_count(4)
+   elif i % 4 == 2:
+    text=persona_page.locator('.card textarea').first
+    text.fill(f'P{i:02d} 합성 기록 수정')
+    persona_page.locator('#q').focus()
+    persona_page.wait_for_timeout(1700)
+    assert '저장' in persona_page.locator('#sync-text').inner_text()
+   else:
+    persona_page.locator('.pic').first.click()
+    persona_page.locator('#play').wait_for(state='visible')
+    persona_page.keyboard.press('Escape')
+    persona_page.wait_for_timeout(150)
+   assert persona_page.evaluate('document.documentElement.scrollWidth<=innerWidth'),f'P{i:02d} overflow {width}'
+   assert not persona_errors,(i,persona_errors)
+   persona_context.close()
+   if i%10==0: print(f'PASS persona sessions {i}',flush=True)
   assert not errors,errors
   browser.close()
  print('PASS: CSP, local image, Google Drive fixture, 6 responsive widths, 1.5x font scale, 44px touch targets, light/dark dialogs, legal pages, search, moods, todo, save, lightbox keyboard, calendar, history, ZIP download, account, cancel delete; no page errors.')
